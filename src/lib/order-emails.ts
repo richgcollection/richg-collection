@@ -28,7 +28,11 @@ function shopRecipients(): string[] {
  * Called once per order, after markOrderPaid. Never throws: a failed email must
  * not affect the payment. Failures are logged as "[order-email]".
  */
-export async function sendOrderPaidEmails(orderId: string): Promise<void> {
+export async function sendOrderPaidEmails(
+  orderId: string,
+  options: { customer?: boolean } = {},
+): Promise<void> {
+  const emailCustomer = options.customer ?? true
   if (!isEmailConfigured()) {
     console.error('[order-email] not sent: RESEND_API_KEY / EMAIL_FROM are not set')
     return
@@ -112,7 +116,7 @@ ${deliverToHtml}`,
     }
 
     // 2. Customer confirmation
-    if (customerEmail) {
+    if (emailCustomer && customerEmail) {
       const firstName = name.split(/\s+/)[0]
       sends.push(
         sendEmail({

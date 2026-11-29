@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import { OrderActions } from '@/components/admin/OrderActions'
 import { OrderAffiliatePanel } from '@/components/admin/OrderAffiliatePanel'
 import { OrderDeleteButton } from '@/components/admin/OrderDeleteButton'
+import { OrderEmailButton } from '@/components/admin/OrderEmailButton'
 import { getCurrentAdmin, isAdminRole } from '@/lib/auth/dal'
 import { netDeductedUnits } from '@/lib/order-stock'
 import { prisma } from '@/lib/prisma'
@@ -113,6 +114,10 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
             linkedUnits={netDeductedUnits(order.stockMovements)}
             itemUnits={order.items.reduce((sum, item) => sum + item.quantity, 0)}
           />
+
+          {order.paymentStatus === 'PAID' && (
+            <OrderEmailButton orderId={order.id} customerEmail={order.guestEmail || shippingAddress.email || null} />
+          )}
 
           <OrderAffiliatePanel orderId={order.id} />
 

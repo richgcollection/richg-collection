@@ -1,5 +1,6 @@
 import 'server-only'
 import { brandedEmailHtml, escapeHtml, isEmailConfigured, sendEmail, siteUrl } from '@/lib/email'
+import type { SendEmailResult } from '@/lib/email'
 import { formatKes } from '@/lib/money'
 import { prisma } from '@/lib/prisma'
 
@@ -23,19 +24,24 @@ function shopRecipients(): string[] {
   return configured.length > 0 ? configured : [DEFAULT_ORDER_NOTIFY_EMAIL]
 }
 
+export type OrderEmailReport = { sentTo: string[]; errors: string[] }
+
 /**
  * Emails the shop a "New order" alert and the customer an order confirmation.
  * Called once per order, after markOrderPaid. Never throws: a failed email must
- * not affect the payment. Failures are logged as "[order-email]".
+ * not affect the payment. Failures are logged as "[order-email]" and returned.
  */
 export async function sendOrderPaidEmails(
   orderId: string,
   options: { customer?: boolean } = {},
-): Promise<void> {
+): Promise<OrderEmailReport> {
   const emailCustomer = options.customer ?? true
+  const report: OrderEmailReport = { sentTo: [], errors: [] }
   if (!isEmailConfigured()) {
-    console.error('[order-email] not sent: RESEND_API_KEY / EMAIL_FROM are not set')
-    return
+    const error = 'Email is not configured: RESEND_API_KEY / EMAIL_FROM are not set on the server.'
+    console.error('[order-email]', error)
+    report.errors.push(error)
+    return report
   }
 
   try {
@@ -58,7 +64,10 @@ export async function sendOrderPaidEmails(
         },
       },
     })
-    if (!order) return
+    if (!order) {
+      report.errors.push('Order not found.')
+      return report
+    }
 
     const address = (order.shippingAddress ?? {}) as ShippingAddress
     const name = address.fullName?.trim() || 'Customer'
@@ -92,13 +101,14 @@ ${order.items
 <p style="margin:0">${[name, phone, ...addressLines].map(escapeHtml).join('<br>')}</p>`
     const deliverToText = ['Deliver to:', name, phone, ...addressLines].filter(Boolean).join('\n')
 
-    const sends: Promise<unknown>[] = []
+    const sends: Array<{ to: string; result: Promise<SendEmailResult> }> = []
 
     // 1. Shop alert
     const adminUrl = `${siteUrl()}/admin/orders/${order.id}`
     for (const to of shopRecipients()) {
-      sends.push(
-        sendEmail({
+      sends.push({
+        to,
+        result: sendEmail({
           to,
           subject: `New order ${order.orderNumber} · ${formatKes(order.totalKes)}`,
           replyTo: customerEmail || undefined,
@@ -112,14 +122,15 @@ ${deliverToHtml}`,
           }),
           text: `New order ${order.orderNumber}\n\n${name} paid ${formatKes(order.totalKes)}.${customerEmail ? ` Email: ${customerEmail}` : ''}\n\n${itemsText}\n\n${deliverToText}\n\nOpen order: ${adminUrl}`,
         }),
-      )
+      })
     }
 
     // 2. Customer confirmation
     if (emailCustomer && customerEmail) {
       const firstName = name.split(/\s+/)[0]
-      sends.push(
-        sendEmail({
+      sends.push({
+        to: customerEmail,
+        result: sendEmail({
           to: customerEmail,
           subject: `Your Rich G order ${order.orderNumber} is confirmed`,
           html: brandedEmailHtml({
@@ -133,15 +144,21 @@ ${deliverToHtml}`,
           }),
           text: `Hi ${firstName},\n\nWe’ve received your payment for order ${order.orderNumber} and are preparing it for delivery. We’ll let you know when it’s on the way.\n\n${itemsText}\n\n${deliverToText}\n\nRich G Collection`,
         }),
-      )
+      })
     }
 
-    const results = await Promise.all(sends)
-    results.forEach((r) => {
-      const result = r as { ok: boolean; error?: string }
-      if (!result.ok) console.error('[order-email]', order.orderNumber, result.error)
-    })
+    for (const send of sends) {
+      const result = await send.result
+      if (result.ok) {
+        report.sentTo.push(send.to)
+      } else {
+        console.error('[order-email]', order.orderNumber, send.to, result.error)
+        report.errors.push(`${send.to}: ${result.error}`)
+      }
+    }
   } catch (err) {
     console.error('[order-email] error', orderId, err)
+    report.errors.push(err instanceof Error ? err.message : 'Unexpected error')
   }
+  return report
 }

@@ -42,7 +42,7 @@ export function Hero() {
             href="/shop"
             className="rounded-full bg-white px-4 py-2 text-xs font-medium text-black hover:opacity-90 sm:px-6 sm:py-3 sm:text-sm"
           >
-            Shop Now
+            Find Your Fit
           </Link>
         </div>
       </div>

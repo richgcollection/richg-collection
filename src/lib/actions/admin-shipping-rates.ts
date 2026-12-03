@@ -48,6 +48,26 @@ export async function updateShippingRateAmountAction(town: string, rateKes: numb
   return { success: true }
 }
 
+/** Bulk edit: sets the same rate on every selected town. */
+export async function bulkUpdateShippingRatesAction(
+  towns: string[],
+  rateKes: number,
+): Promise<ActionResult & { updated?: number }> {
+  await requireAdmin()
+
+  if (!Number.isInteger(rateKes) || rateKes < 0) {
+    return { success: false, error: 'Rate must be zero or more.' }
+  }
+  const unique = [...new Set(towns.filter((t) => typeof t === 'string' && t.length > 0))]
+  if (unique.length === 0) {
+    return { success: false, error: 'Select at least one town.' }
+  }
+
+  const { count } = await prisma.shippingRate.updateMany({ where: { town: { in: unique } }, data: { rateKes } })
+  revalidatePath('/admin/shipping-rates')
+  return { success: true, updated: count }
+}
+
 export async function deleteShippingRateAction(town: string): Promise<ActionResult> {
   await requireAdmin()
 

@@ -34,8 +34,9 @@ export function Hero() {
             Rich G Collection
           </h1>
           <p className="text-sm leading-tight text-white/85 sm:text-base sm:leading-normal">
-            At Rich G Collection, our goal is to ensure that the modern classic man has access to a
-            collection that is sustainable, durable, authentic and comfortable at a bargain.
+            Premium essentials for the modern classic man, built to move with you from the gym to the
+            boardroom to the weekend. Durable, comfortable and made to fit the body you&rsquo;re building.
+            More than clothing. A standard.
           </p>
           <Link
             href="/shop"

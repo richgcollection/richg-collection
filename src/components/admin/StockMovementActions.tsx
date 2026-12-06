@@ -46,11 +46,56 @@ export function StockMovementActionsProvider({
   return <ProductsContext.Provider value={products}>{children}</ProductsContext.Provider>
 }
 
+/**
+ * Deletes one stock entry (Inventory history row or a customer's in-person
+ * sale): stock is corrected and the Google Sheet row removed on the next sync.
+ */
+export function StockEntryDeleteButton({
+  movementId,
+  direction,
+  isAdjustment = false,
+  what,
+}: {
+  movementId: string
+  direction: 'IN' | 'OUT'
+  isAdjustment?: boolean
+  /** How the confirm message names the entry, e.g. "sale". */
+  what?: string
+}) {
+  const [error, setError] = useState<string | null>(null)
+  const [isPending, startTransition] = useTransition()
+
+  function handleDelete() {
+    const name = what ?? (direction === 'IN' ? 'stock in entry' : 'stock out entry')
+    const message = isAdjustment
+      ? 'Delete this automatic adjustment? Stock is corrected now, and the next sheet sync may add a new adjustment if the sheet balance still differs.'
+      : `Delete this ${name}?\n\nStock is corrected straight away${direction === 'OUT' ? ' (the units go back into stock)' : ''}, and the row is removed from the Google Sheet on the next sync. This cannot be undone.`
+    if (!confirm(message)) return
+    setError(null)
+    startTransition(async () => {
+      const result = await deleteStockMovementAction(movementId)
+      if (!result.success) setError(result.error)
+    })
+  }
+
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <button
+        type="button"
+        onClick={handleDelete}
+        disabled={isPending}
+        className="text-xs text-red-600 underline opacity-70 hover:opacity-100 disabled:opacity-30 dark:text-red-400"
+      >
+        {isPending ? 'Deleting…' : 'Delete'}
+      </button>
+      {error && <span className="max-w-56 text-right text-xs text-red-600 dark:text-red-400">{error}</span>}
+    </span>
+  )
+}
+
 /** Edit / Delete for one Movement History row. */
 export function StockMovementActions({ movement }: { movement: EditableMovement }) {
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
   // Remounts the form on every open so it starts from the entry's saved values.
   const [opened, setOpened] = useState(0)
 
@@ -64,43 +109,21 @@ export function StockMovementActions({ movement }: { movement: EditableMovement 
 
   const isAdjustment = movement.reason === 'ADJUSTMENT'
 
-  function handleDelete() {
-    const message = isAdjustment
-      ? 'Delete this automatic adjustment? Stock is corrected now, and the next sheet sync may add a new adjustment if the sheet balance still differs.'
-      : `Delete this ${movement.direction === 'IN' ? 'stock in' : 'stock out'} entry?\n\nStock is corrected straight away, and the row is removed from the Google Sheet on the next sync. This cannot be undone.`
-    if (!confirm(message)) return
-    setError(null)
-    startTransition(async () => {
-      const result = await deleteStockMovementAction(movement.id)
-      if (!result.success) setError(result.error)
-    })
-  }
-
   return (
-    <div className="flex flex-col items-end gap-1">
-      <div className="flex gap-3 text-xs">
-        {!isAdjustment && (
-          <button
-            type="button"
-            onClick={() => {
-              setOpened((n) => n + 1)
-              dialogRef.current?.showModal()
-            }}
-            className="underline opacity-60 hover:opacity-100"
-          >
-            Edit
-          </button>
-        )}
+    <div className="flex items-start justify-end gap-3">
+      {!isAdjustment && (
         <button
           type="button"
-          onClick={handleDelete}
-          disabled={isPending}
-          className="text-red-600 underline opacity-70 hover:opacity-100 disabled:opacity-30 dark:text-red-400"
+          onClick={() => {
+            setOpened((n) => n + 1)
+            dialogRef.current?.showModal()
+          }}
+          className="text-xs underline opacity-60 hover:opacity-100"
         >
-          {isPending ? 'Deleting…' : 'Delete'}
+          Edit
         </button>
-      </div>
-      {error && <p className="max-w-56 text-right text-xs text-red-600 dark:text-red-400">{error}</p>}
+      )}
+      <StockEntryDeleteButton movementId={movement.id} direction={movement.direction} isAdjustment={isAdjustment} />
       {!isAdjustment && (
         <dialog
           ref={dialogRef}

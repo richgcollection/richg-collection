@@ -2,6 +2,18 @@
 
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
+import { OrderDeleteButton, type DeletableOrderItem, type DeletableOrderMovement } from '@/components/admin/OrderDeleteButton'
+import { StockEntryDeleteButton } from '@/components/admin/StockMovementActions'
+import type { OrderStatus } from '@prisma/client'
+
+/** What deleting a website order needs; set on the first line of each order only. */
+export type PurchaseOrderDelete = {
+  orderId: string
+  orderNumber: string
+  status: OrderStatus
+  items: DeletableOrderItem[]
+  movements: DeletableOrderMovement[]
+}
 
 export type CustomerPurchase = {
   key: string
@@ -17,6 +29,10 @@ export type CustomerPurchase = {
   orderId: string | null
   orderNumber: string | null
   paymentStatus: string | null
+  /** Website order line: deletes the whole order (admins only). */
+  orderDelete?: PurchaseOrderDelete
+  /** In-person sale: the stock-out entry to delete. */
+  movementId?: string
 }
 
 export function CustomerRow({
@@ -63,6 +79,9 @@ export function CustomerRow({
                     <th className="p-2">Discount</th>
                     <th className="p-2">Channel</th>
                     <th className="p-2">Order</th>
+                    <th className="p-2">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -86,6 +105,10 @@ export function CustomerRow({
                           '—'
                         )}
                         {p.paymentStatus && <span className="ml-1 opacity-60">· {p.paymentStatus}</span>}
+                      </td>
+                      <td className="p-2 text-right whitespace-nowrap">
+                        {p.orderDelete && <OrderDeleteButton {...p.orderDelete} compact />}
+                        {p.movementId && <StockEntryDeleteButton movementId={p.movementId} direction="OUT" what="sale" />}
                       </td>
                     </tr>
                   ))}

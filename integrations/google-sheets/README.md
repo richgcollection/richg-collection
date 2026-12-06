@@ -7,7 +7,7 @@ or key is needed: a script inside the sheet does the talking.
 | Direction | What moves |
 |---|---|
 | Sheet → website | Every Stock In / Stock Out row: stock counts, sales, giveaways, restocks. PROFIT-sheet discounts on new sales. New buyers become customers. |
-| Website → sheet | Paid online orders (TYPE `ONLINE SALE`) and stock recorded in the admin panel are added to the bottom of Stock In / Stock Out. |
+| Website → sheet | Paid online orders (TYPE `ONLINE SALE`) and stock recorded in the admin panel are added to the bottom of Stock In / Stock Out. Entries edited or deleted in the admin (Inventory → Movement History) are rewritten or deleted in the sheet, matched by SITE ID. |
 
 The sheet is the source of truth for stock: after each sync every size's stock
 equals the sheet's balance (in − out).
@@ -53,6 +53,21 @@ Stock In and Stock Out and fills in.
   under **Inventory → Needs review** and stock follows the sheet.
 - The result of the last sync is shown on the admin **Inventory** page and in a
   note on cell A1 of **Stock Out**.
+
+## Editing and deleting entries in the admin
+
+Inventory → Movement History has **Edit** and **Delete** on each row. Stock
+counts change straight away; the sheet catches up on the next sync (the Apps
+Script rewrites or deletes the row with that SITE ID). Until then the sync keeps
+the website's version rather than copying the old row back.
+
+- Online-sale entries belong to their order: change them from the order page
+  (cancelling an order puts its stock back).
+- An entry can't move between Stock In and Stock Out; delete it and record it again.
+- If someone edits the same row in the sheet before the sync runs, the website's
+  edit wins.
+- This needs the current [Code.gs](Code.gs). An older script keeps working, but
+  admin edits and deletions then never reach the sheet.
 
 ## Safety guard
 

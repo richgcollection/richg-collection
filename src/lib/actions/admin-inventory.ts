@@ -5,7 +5,15 @@ import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth/dal'
 import { prisma } from '@/lib/prisma'
 import { parseStoreDate } from '@/lib/dates'
-import { NON_SALE_OUT_REASONS, recordStockIn, recordStockOut, type StockActionResult } from '@/lib/inventory'
+import {
+  EDITABLE_OUT_REASONS,
+  NON_SALE_OUT_REASONS,
+  deleteStockMovement,
+  recordStockIn,
+  recordStockOut,
+  updateStockMovement,
+  type StockActionResult,
+} from '@/lib/inventory'
 
 const stockInSchema = z.object({
   productId: z.string().min(1, 'Select a product.'),
@@ -167,4 +175,87 @@ export async function updateStockMovementDiscountAction(formData: FormData): Pro
   revalidatePath('/admin/analytics')
   revalidatePath('/admin')
   return { success: true }
+}
+
+const optionalKes = z.coerce
+  .number()
+  .int()
+  .min(0, 'Amounts cannot be negative.')
+  .optional()
+  .or(z.literal('').transform(() => undefined))
+
+const movementEditSchema = z.object({
+  movementId: z.string().min(1),
+  productId: z.string().min(1, 'Select a product.'),
+  variantId: z
+    .string()
+    .optional()
+    .transform((v) => v || null),
+  quantity: z.coerce.number().int().min(1, 'Quantity must be at least 1.'),
+  date: z.string().optional(),
+  unitCostKes: optionalKes,
+  supplier: z.string().max(200).optional(),
+  reason: z.enum(EDITABLE_OUT_REASONS).optional(),
+  unitPriceKes: optionalKes,
+  counterparty: z.string().max(200).optional(),
+})
+
+function revalidateInventory() {
+  revalidatePath('/admin/inventory')
+  revalidatePath('/admin/customers')
+  revalidatePath('/admin/analytics')
+  revalidatePath('/admin')
+}
+
+/** Edits a stock entry; stock counts follow, and the Google Sheet row is rewritten on the next sync. */
+export async function updateStockMovementAction(formData: FormData): Promise<StockActionResult> {
+  await requireAdmin()
+
+  const field = (name: string) => {
+    const v = formData.get(name)
+    return typeof v === 'string' ? v.trim() : undefined
+  }
+  const parsed = movementEditSchema.safeParse({
+    movementId: field('movementId'),
+    productId: field('productId'),
+    variantId: field('variantId'),
+    quantity: field('quantity'),
+    date: field('date'),
+    unitCostKes: field('unitCostKes'),
+    supplier: field('supplier'),
+    reason: field('reason') || undefined,
+    unitPriceKes: field('unitPriceKes'),
+    counterparty: field('counterparty'),
+  })
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0].message }
+  }
+
+  const { date, ...input } = parsed.data
+  let occurredAt: Date | null = null
+  if (date) {
+    occurredAt = parseStoreDate(date)
+    if (!occurredAt) return { success: false, error: 'Enter a valid date.' }
+    if (occurredAt.getTime() > Date.now()) return { success: false, error: 'Date cannot be in the future.' }
+  }
+
+  const result = await updateStockMovement({
+    ...input,
+    occurredAt,
+    unitCostKes: input.unitCostKes ?? null,
+    unitPriceKes: input.unitPriceKes ?? null,
+  })
+  if (result.success) revalidateInventory()
+  return result
+}
+
+/** Deletes a stock entry and reverses its effect on stock; its Google Sheet row is removed on the next sync. */
+export async function deleteStockMovementAction(movementId: string): Promise<StockActionResult> {
+  await requireAdmin()
+  const id = z.string().min(1).safeParse(movementId)
+  if (!id.success) return { success: false, error: 'Missing entry.' }
+
+  const result = await deleteStockMovement(id.data)
+  if (result.success) revalidateInventory()
+  return result
 }

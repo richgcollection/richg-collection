@@ -341,12 +341,27 @@ model StockMovement {
   /// site-made entry (online order or admin stock in/out) means it is still
   /// waiting to be added to the sheet.
   sheetExportedAt DateTime?
+  /// Set when an admin edits an entry on the site. Until the sheet row has
+  /// been rewritten (and the Apps Script confirms it), the sync keeps the
+  /// site's version instead of copying the old row back.
+  sheetDirtyAt    DateTime?
 
   @@index([productId])
   @@index([variantId])
   @@index([direction])
   @@index([reason])
   @@index([createdAt])
+}
+
+/// A stock entry deleted on the site whose row (matched by SITE ID) still has
+/// to be removed from the Google Sheet. The sync ignores that row meanwhile;
+/// the record is removed once the Apps Script confirms the row is gone.
+model SheetRowDeletion {
+  /// The deleted StockMovement's id, i.e. the row's SITE ID.
+  id        String   @id
+  /// "Stock In" or "Stock Out".
+  sheet     String
+  createdAt DateTime @default(now())
 }
 
 /// One run of the Google Sheet ⇄ site stock sync.

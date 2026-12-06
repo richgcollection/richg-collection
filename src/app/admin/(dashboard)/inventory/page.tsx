@@ -5,6 +5,8 @@ import { getStockSummary, getProfitSummary, listStockMovements, NEEDS_REVIEW_PRE
 import { StockMovementForms } from '@/components/admin/StockMovementForms'
 import { MovementNoteEditor } from '@/components/admin/MovementNoteEditor'
 import { MovementDiscountEditor } from '@/components/admin/MovementDiscountEditor'
+import { StockMovementActions, StockMovementActionsProvider } from '@/components/admin/StockMovementActions'
+import { todayInStoreTz } from '@/lib/dates'
 import { sortVariantsBySize } from '@/lib/sizes'
 import type { StockMovementReason } from '@prisma/client'
 
@@ -33,7 +35,8 @@ export default async function AdminInventoryPage({
   const activeReason = reason && isStockMovementReason(reason) ? reason : undefined
   const needsReview = review === '1'
 
-  const [summary, profit, movements, products, reviewCount, customers, lastSync, pendingForSheet] = await Promise.all([
+  const [summary, profit, movements, products, reviewCount, customers, lastSync, newForSheet, editsForSheet, deletionsForSheet] =
+    await Promise.all([
     getStockSummary(),
     getProfitSummary(),
     listStockMovements({ reason: activeReason, needsReview }),
@@ -61,7 +64,10 @@ export default async function AdminInventoryPage({
     prisma.stockMovement.count({
       where: { sheetExportedAt: null, reason: { not: 'ADJUSTMENT' }, OR: [{ orderId: { not: null } }, { createdById: { not: null } }] },
     }),
+    prisma.stockMovement.count({ where: { sheetDirtyAt: { not: null }, sheetExportedAt: { not: null } } }),
+    prisma.sheetRowDeletion.count(),
   ])
+  const pendingForSheet = newForSheet + editsForSheet + deletionsForSheet
 
   const customerOptions = customers.map((c) => ({
     id: c.id,
@@ -168,59 +174,83 @@ export default async function AdminInventoryPage({
           </div>
         </div>
 
-        <table className="mt-4 w-full text-sm">
-          <thead>
-            <tr className="border-b border-black/10 text-left opacity-60 dark:border-white/10">
-              <th className="py-2">Date</th>
-              <th className="py-2">Product</th>
-              <th className="py-2">Direction</th>
-              <th className="py-2">Reason</th>
-              <th className="py-2">Qty</th>
-              <th className="py-2">Price / unit</th>
-              <th className="py-2">Discount</th>
-              <th className="py-2">Party</th>
-              <th className="py-2">Note</th>
-            </tr>
-          </thead>
-          <tbody>
-            {movements.map((m) => {
-              const variantLabel = m.variant?.optionValues
-                .map((ov) => `${ov.optionValue.option.name}: ${ov.optionValue.value}`)
-                .join(' / ')
-              return (
-                <tr key={m.id} className="border-b border-black/5 dark:border-white/5">
-                  <td className="py-2 opacity-60">{m.createdAt.toLocaleDateString('en-KE')}</td>
-                  <td className="py-2">
-                    {m.product.name}
-                    {variantLabel ? ` (${variantLabel})` : ''}
-                  </td>
-                  <td className="py-2">{m.direction}</td>
-                  <td className="py-2">{REASON_LABELS[m.reason]}</td>
-                  <td className="py-2">{m.quantity}</td>
-                  <td className="py-2 opacity-70">{m.unitPriceKes != null ? formatKes(m.unitPriceKes) : '—'}</td>
-                  <td className="py-2">
-                    {m.direction === 'OUT' && m.unitPriceKes != null ? (
-                      <MovementDiscountEditor movementId={m.id} discountKes={m.discountKes} />
-                    ) : (
-                      <span className="opacity-70">—</span>
-                    )}
-                  </td>
-                  <td className="py-2 opacity-70">{m.counterparty ?? m.supplier ?? '—'}</td>
-                  <td className="py-2">
-                    <MovementNoteEditor movementId={m.id} note={m.note} />
+        <StockMovementActionsProvider products={productOptions}>
+          <table className="mt-4 w-full text-sm">
+            <thead>
+              <tr className="border-b border-black/10 text-left opacity-60 dark:border-white/10">
+                <th className="py-2">Date</th>
+                <th className="py-2">Product</th>
+                <th className="py-2">Direction</th>
+                <th className="py-2">Reason</th>
+                <th className="py-2">Qty</th>
+                <th className="py-2">Price / unit</th>
+                <th className="py-2">Discount</th>
+                <th className="py-2">Party</th>
+                <th className="py-2">Note</th>
+                <th className="py-2">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {movements.map((m) => {
+                const variantLabel = m.variant?.optionValues
+                  .map((ov) => `${ov.optionValue.option.name}: ${ov.optionValue.value}`)
+                  .join(' / ')
+                return (
+                  <tr key={m.id} className="border-b border-black/5 dark:border-white/5">
+                    <td className="py-2 opacity-60">{m.createdAt.toLocaleDateString('en-KE')}</td>
+                    <td className="py-2">
+                      {m.product.name}
+                      {variantLabel ? ` (${variantLabel})` : ''}
+                    </td>
+                    <td className="py-2">{m.direction}</td>
+                    <td className="py-2">{REASON_LABELS[m.reason]}</td>
+                    <td className="py-2">{m.quantity}</td>
+                    <td className="py-2 opacity-70">{m.unitPriceKes != null ? formatKes(m.unitPriceKes) : '—'}</td>
+                    <td className="py-2">
+                      {m.direction === 'OUT' && m.unitPriceKes != null ? (
+                        <MovementDiscountEditor movementId={m.id} discountKes={m.discountKes} />
+                      ) : (
+                        <span className="opacity-70">—</span>
+                      )}
+                    </td>
+                    <td className="py-2 opacity-70">{m.counterparty ?? m.supplier ?? '—'}</td>
+                    <td className="py-2">
+                      <MovementNoteEditor movementId={m.id} note={m.note} />
+                    </td>
+                    <td className="py-2 pl-3 text-right whitespace-nowrap">
+                      <StockMovementActions
+                        movement={{
+                          id: m.id,
+                          direction: m.direction,
+                          reason: m.reason,
+                          quantity: m.quantity,
+                          productId: m.productId,
+                          variantId: m.variantId,
+                          date: todayInStoreTz(m.createdAt),
+                          unitCostKes: m.unitCostKes,
+                          unitPriceKes: m.unitPriceKes,
+                          discountKes: m.discountKes,
+                          supplier: m.supplier,
+                          counterparty: m.counterparty,
+                          orderId: m.orderId,
+                        }}
+                      />
+                    </td>
+                  </tr>
+                )
+              })}
+              {movements.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="py-8 text-center opacity-60">
+                    No stock movements yet.
                   </td>
                 </tr>
-              )
-            })}
-            {movements.length === 0 && (
-              <tr>
-                <td colSpan={9} className="py-8 text-center opacity-60">
-                  No stock movements yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+              )}
+            </tbody>
+          </table>
+        </StockMovementActionsProvider>
       </div>
     </div>
   )
@@ -267,7 +297,7 @@ function SheetSyncStatus({
       </span>
       {pendingForSheet > 0 && (
         <span className="opacity-70">
-          · {pendingForSheet} site {pendingForSheet === 1 ? 'entry' : 'entries'} waiting to be added to the sheet
+          · {pendingForSheet} site {pendingForSheet === 1 ? 'change' : 'changes'} waiting to be copied to the sheet
         </span>
       )}
     </div>

@@ -226,6 +226,162 @@ export async function recordStockOut(input: {
   return { success: true }
 }
 
+/** Reasons an admin can switch a stock-out entry between when editing it. */
+export const EDITABLE_OUT_REASONS = ['MANUAL_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER'] as const
+export type EditableOutReason = (typeof EDITABLE_OUT_REASONS)[number]
+
+/** Entries recorded against another colour (sheet substitution) never touched stock. */
+const movementAffectsStock = (m: { note: string | null }) => !m.note?.includes('was not changed for it')
+
+/** Which sheet tab holds an entry's row. */
+const sheetFor = (direction: StockDirection) => (direction === 'IN' ? 'Stock In' : 'Stock Out')
+
+class MovementEditError extends Error {}
+
+type StockTarget = { productId: string; variantId: string | null }
+
+/**
+ * Applies stock deltas (+ in, − out) to variants/products, refusing to take
+ * any count below zero. Deltas on the same target are combined first, so
+ * moving an entry between sizes or changing its quantity is one check.
+ */
+async function applyStockDeltas(tx: TxClient, changes: { target: StockTarget; delta: number }[]) {
+  const combined = new Map<string, { target: StockTarget; delta: number }>()
+  for (const c of changes) {
+    const key = c.target.variantId ? `v:${c.target.variantId}` : `p:${c.target.productId}`
+    const prev = combined.get(key)
+    combined.set(key, { target: c.target, delta: (prev?.delta ?? 0) + c.delta })
+  }
+  for (const { target, delta } of combined.values()) {
+    if (delta === 0) continue
+    const product = await tx.product.findUniqueOrThrow({ where: { id: target.productId }, select: { name: true, stockQty: true } })
+    const current = target.variantId
+      ? (await tx.productVariant.findUniqueOrThrow({ where: { id: target.variantId }, select: { stockQty: true } })).stockQty
+      : product.stockQty
+    if (current + delta < 0)
+      throw new MovementEditError(
+        `Only ${current} of ${product.name} in stock, so this change would make its stock negative. Nothing was changed.`,
+      )
+    const data = { stockQty: { increment: delta } }
+    if (target.variantId) await tx.productVariant.update({ where: { id: target.variantId }, data })
+    else await tx.product.update({ where: { id: target.productId }, data })
+  }
+}
+
+const signed = (direction: StockDirection, quantity: number) => (direction === 'IN' ? quantity : -quantity)
+
+export type StockMovementEdit = {
+  movementId: string
+  productId: string
+  variantId: string | null
+  quantity: number
+  /** New date, or null to keep the current one. */
+  occurredAt: Date | null
+  /** Stock in only. */
+  unitCostKes?: number | null
+  supplier?: string | null
+  /** Stock out only. */
+  reason?: EditableOutReason
+  unitPriceKes?: number | null
+  counterparty?: string | null
+}
+
+/**
+ * Edits a stock entry and corrects stock counts for the difference. The entry
+ * is marked for the Google Sheet, whose row the Apps Script rewrites on its
+ * next run. Online-sale entries belong to their order and can't be edited.
+ */
+export async function updateStockMovement(input: StockMovementEdit): Promise<StockActionResult> {
+  if (input.quantity <= 0) return { success: false, error: 'Quantity must be greater than zero.' }
+  try {
+    await prisma.$transaction(async (tx) => {
+      const m = await tx.stockMovement.findUnique({ where: { id: input.movementId } })
+      if (!m) throw new MovementEditError('This entry no longer exists. Refresh the page.')
+      if (m.orderId) throw new MovementEditError('This entry belongs to an online order. Change it from the order page.')
+      if (m.reason === 'ADJUSTMENT') throw new MovementEditError('Automatic adjustments can only be deleted, not edited.')
+
+      if (input.variantId) {
+        const variant = await tx.productVariant.findUnique({ where: { id: input.variantId }, select: { productId: true } })
+        if (variant?.productId !== input.productId) throw new MovementEditError('Select a size of the chosen product.')
+      }
+
+      if (movementAffectsStock(m))
+        await applyStockDeltas(tx, [
+          { target: { productId: m.productId, variantId: m.variantId }, delta: -signed(m.direction, m.quantity) },
+          { target: { productId: input.productId, variantId: input.variantId }, delta: signed(m.direction, input.quantity) },
+        ])
+
+      const productChanged = input.productId !== m.productId
+      const data: Prisma.StockMovementUncheckedUpdateInput = {
+        productId: input.productId,
+        variantId: input.variantId,
+        quantity: input.quantity,
+        sheetDirtyAt: new Date(),
+      }
+      if (input.occurredAt) data.createdAt = input.occurredAt
+
+      if (m.direction === 'IN') {
+        data.unitCostKes = input.unitCostKes ?? null
+        data.supplier = input.supplier || null
+      } else {
+        // A sheet-only "ONLINE SALE" row (no order) keeps its type.
+        const reason: StockMovementReason = input.reason ?? m.reason
+        const isSale = reason === 'MANUAL_SALE' || reason === 'ONLINE_SALE'
+        const price = isSale ? (input.unitPriceKes ?? null) : null
+        const discount = isSale ? (m.discountKes ?? 0) : 0
+        if (discount > 0 && price == null) throw new MovementEditError('This sale has a discount, so it needs a price per unit.')
+        if (price != null && discount > price * input.quantity)
+          throw new MovementEditError(`The discount on this sale (KES ${discount}) is more than the new line total. Lower the discount first.`)
+        data.reason = reason
+        data.unitPriceKes = price
+        data.discountKes = discount || null
+        data.counterparty = input.counterparty || null
+        if (productChanged) {
+          const product = await tx.product.findUniqueOrThrow({ where: { id: input.productId }, select: { costPriceKes: true } })
+          data.unitCostKes = product.costPriceKes
+        }
+      }
+
+      await tx.stockMovement.update({ where: { id: m.id }, data })
+    })
+  } catch (err) {
+    if (err instanceof MovementEditError) return { success: false, error: err.message }
+    throw err
+  }
+  return { success: true }
+}
+
+/**
+ * Deletes a stock entry and reverses its effect on stock. Its Google Sheet row
+ * is queued for removal (the sync ignores that row until it's gone).
+ */
+export async function deleteStockMovement(movementId: string): Promise<StockActionResult> {
+  try {
+    await prisma.$transaction(async (tx) => {
+      const m = await tx.stockMovement.findUnique({ where: { id: movementId } })
+      if (!m) throw new MovementEditError('This entry no longer exists. Refresh the page.')
+      if (m.orderId)
+        throw new MovementEditError('This entry belongs to an online order. Cancel or delete the order instead, which puts the stock back.')
+
+      if (movementAffectsStock(m))
+        await applyStockDeltas(tx, [{ target: { productId: m.productId, variantId: m.variantId }, delta: -signed(m.direction, m.quantity) }])
+
+      await tx.stockMovement.delete({ where: { id: m.id } })
+      // Adjustments are never written to the sheet.
+      if (m.reason !== 'ADJUSTMENT')
+        await tx.sheetRowDeletion.upsert({
+          where: { id: m.id },
+          create: { id: m.id, sheet: sheetFor(m.direction) },
+          update: {},
+        })
+    })
+  } catch (err) {
+    if (err instanceof MovementEditError) return { success: false, error: err.message }
+    throw err
+  }
+  return { success: true }
+}
+
 function variantLabel(optionValues: { optionValue: { value: string; option: { name: string } } }[]): string | null {
   if (optionValues.length === 0) return null
   return optionValues.map((ov) => `${ov.optionValue.option.name}: ${ov.optionValue.value}`).join(' / ')

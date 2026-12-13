@@ -51,7 +51,7 @@ function BundleCard({ bundle, fallback }: { bundle: Bundle; fallback: Img[] }) {
             .map((p) => (p.count > 1 ? `${p.count} pieces` : p.label))
             .join(' + ')}
         </span>
-        <h3 className="text-sm font-semibold tracking-wide text-white uppercase">{bundle.name}</h3>
+        <h3 className="text-sm font-semibold tracking-wide text-white uppercase">{bundle.kicker}</h3>
         <div className="flex items-center gap-2 text-sm text-white/90">
           <span>{formatKes(bundle.priceKes)}</span>
           <span className="text-white/50 line-through">{formatKes(bundle.compareAtKes)}</span>

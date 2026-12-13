@@ -40,10 +40,17 @@ export default async function CheckoutPage() {
                   {item.productName}
                   {item.variantLabel ? ` (${item.variantLabel})` : ''} × {item.quantity}
                 </span>
-                <span>{formatKes(item.lineTotalKes)}</span>
+                {/* List price here; bundle savings are shown as their own rows below. */}
+                <span>{formatKes(item.unitPriceKes * item.quantity)}</span>
               </div>
             ))}
           </div>
+          {cart.bundles.map((b, i) => (
+            <div key={`${b.slug}-${i}`} className="mt-3 flex justify-between text-sm">
+              <span className="opacity-80">Bundle: {b.name}</span>
+              <span>−{formatKes(b.savingsKes)}</span>
+            </div>
+          ))}
           <div className="mt-4 flex justify-between border-t border-black/10 pt-4 text-sm font-medium dark:border-white/10">
             <span>Subtotal</span>
             <span>{formatKes(cart.subtotalKes)}</span>

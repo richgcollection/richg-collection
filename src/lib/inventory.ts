@@ -54,6 +54,8 @@ export async function applyOrderStockOut(tx: TxClient, orderId: string) {
         quantity: item.quantity,
         unitCostKes: item.product.costPriceKes,
         unitPriceKes: item.unitPriceKes,
+        // Bundle deals price a line below unit price × quantity; record the difference.
+        discountKes: item.unitPriceKes * item.quantity - item.lineTotalKes || null,
         orderId,
       },
     })

@@ -1,5 +1,6 @@
 import 'server-only'
 import { cookies } from 'next/headers'
+import { applyBundles } from '@/lib/bundles'
 import { prisma } from '@/lib/prisma'
 
 const CART_COOKIE = 'cart_session'
@@ -58,7 +59,7 @@ function effectiveUnitPriceKes(item: {
 
 export async function getCart() {
   const cartId = await getCurrentCartId()
-  if (!cartId) return { id: null, items: [], subtotalKes: 0, email: null }
+  if (!cartId) return { id: null, items: [], subtotalKes: 0, bundles: [], bundleSavingsKes: 0, email: null }
 
   const cartRecord = await prisma.cart.findUnique({ where: { id: cartId }, select: { email: true } })
 
@@ -82,8 +83,18 @@ export async function getCart() {
     orderBy: { id: 'asc' },
   })
 
+  const pricing = applyBundles(
+    items.map((item) => ({
+      id: item.id,
+      productName: item.product.name,
+      unitPriceKes: effectiveUnitPriceKes(item),
+      quantity: item.quantity,
+    })),
+  )
+
   const lineItems = items.map((item) => {
     const unitPriceKes = effectiveUnitPriceKes(item)
+    const bundleDiscountKes = pricing.discountByLine.get(item.id) ?? 0
     const variantLabel = item.variant
       ? item.variant.optionValues
           .map((ov) => `${ov.optionValue.option.name}: ${ov.optionValue.value}`)
@@ -101,14 +112,23 @@ export async function getCart() {
       variantLabel,
       quantity: item.quantity,
       unitPriceKes,
-      lineTotalKes: unitPriceKes * item.quantity,
+      /** Bundle discount on this line, already taken off `lineTotalKes`. */
+      bundleDiscountKes,
+      lineTotalKes: unitPriceKes * item.quantity - bundleDiscountKes,
       stockQty,
     }
   })
 
   const subtotalKes = lineItems.reduce((sum, item) => sum + item.lineTotalKes, 0)
 
-  return { id: cartId, items: lineItems, subtotalKes, email: cartRecord?.email ?? null }
+  return {
+    id: cartId,
+    items: lineItems,
+    subtotalKes,
+    bundles: pricing.applied,
+    bundleSavingsKes: pricing.savingsKes,
+    email: cartRecord?.email ?? null,
+  }
 }
 
 export type Cart = Awaited<ReturnType<typeof getCart>>

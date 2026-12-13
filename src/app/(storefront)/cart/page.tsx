@@ -34,6 +34,34 @@ export default async function CartPage() {
         ))}
       </div>
 
+      {cart.bundles.length > 0 && (
+        <div className="mt-6 flex flex-col gap-2 rounded-2xl border border-black/10 p-4 dark:border-white/10">
+          {cart.bundles.map((b, i) => (
+            <div key={`${b.slug}-${i}`} className="flex items-center justify-between gap-4 text-sm">
+              <span>
+                <span className="text-xs tracking-wide uppercase opacity-60">Bundle applied · </span>
+                <Link href={`/bundles/${b.slug}`} className="font-medium hover:opacity-70">
+                  {b.name}
+                </Link>
+              </span>
+              <span className="bundle-gold shrink-0 rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase">
+                −{formatKes(b.savingsKes)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {cart.bundles.length === 0 && (
+        <p className="mt-6 text-sm opacity-70">
+          Pair your pieces and save —{' '}
+          <Link href="/bundles" className="font-medium underline underline-offset-4">
+            see bundle deals
+          </Link>
+          .
+        </p>
+      )}
+
       <div className="mt-8 flex items-center justify-between border-t border-black/10 pt-6 dark:border-white/10">
         <span className="text-lg font-medium">Subtotal</span>
         <span className="text-lg font-medium">{formatKes(cart.subtotalKes)}</span>

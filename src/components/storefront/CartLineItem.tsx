@@ -38,7 +38,14 @@ export function CartLineItem({ item }: { item: Cart['items'][number] }) {
             </Link>
             {item.variantLabel && <p className="text-xs opacity-60">{item.variantLabel}</p>}
           </div>
-          <span className="text-sm font-medium">{formatKes(item.lineTotalKes)}</span>
+          <span className="flex flex-col items-end text-sm font-medium">
+            {formatKes(item.lineTotalKes)}
+            {item.bundleDiscountKes > 0 && (
+              <span className="text-xs font-normal line-through opacity-50">
+                {formatKes(item.unitPriceKes * item.quantity)}
+              </span>
+            )}
+          </span>
         </div>
 
         <div className="mt-2 flex items-center gap-3">

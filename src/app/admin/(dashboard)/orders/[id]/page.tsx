@@ -67,7 +67,14 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                     </td>
                     <td className="p-4">{item.quantity}</td>
                     <td className="p-4">{formatKes(item.unitPriceKes)}</td>
-                    <td className="p-4">{formatKes(item.lineTotalKes)}</td>
+                    <td className="p-4">
+                      {formatKes(item.lineTotalKes)}
+                      {item.lineTotalKes < item.unitPriceKes * item.quantity && (
+                        <p className="text-xs opacity-60">
+                          Bundle −{formatKes(item.unitPriceKes * item.quantity - item.lineTotalKes)}
+                        </p>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

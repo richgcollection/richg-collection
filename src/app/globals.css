@@ -120,6 +120,12 @@ body {
   background: linear-gradient(135deg, #f3d77e 0%, #d4af37 45%, #b8892a 100%);
 }
 
+/* Bundle "save" tags: the logo's gold, with black text so it reads on both themes. */
+.bundle-gold {
+  background: linear-gradient(135deg, #f3d77e 0%, #d4af37 45%, #b8892a 100%);
+  color: #000;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee {
     animation-play-state: paused;

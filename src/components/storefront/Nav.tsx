@@ -10,10 +10,35 @@ const NAV_LINKS = [
   { href: '/about', label: 'About Us' },
   { href: '/shop', label: 'Shop' },
   { href: '/collections', label: 'Collections' },
+  { href: '/bundles', label: 'Bundles' },
   { href: '/contact', label: 'Contact' },
   { href: '/account', label: 'Account' },
-  { href: '/cart', label: 'Cart' },
 ]
+
+function CartIconLink({ onClick }: { onClick?: () => void }) {
+  return (
+    <Link
+      href="/cart"
+      aria-label="Cart"
+      onClick={onClick}
+      className="flex h-8 w-8 items-center justify-center hover:opacity-70"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="h-5 w-5"
+        aria-hidden="true"
+      >
+        <path d="M6 7h12l-1 13H7L6 7z" />
+        <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+      </svg>
+    </Link>
+  )
+}
 
 export function Nav() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -32,6 +57,7 @@ export function Nav() {
             </Link>
           ))}
           <ThemeToggle />
+          <CartIconLink />
         </nav>
 
         <div className="flex items-center gap-3 md:hidden">
@@ -51,6 +77,7 @@ export function Nav() {
               )}
             </svg>
           </button>
+          <CartIconLink onClick={() => setMenuOpen(false)} />
         </div>
       </div>
 

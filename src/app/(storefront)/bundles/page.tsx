@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { BundleFormula, BundleVisual, SaveTag } from '@/components/storefront/bundles/BundleVisual'
-import { BUNDLES, bundleSavingsKes } from '@/lib/bundles'
+import { BundleFormula, BundleVisual } from '@/components/storefront/bundles/BundleVisual'
+import { BUNDLES } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
 import { getBundleFallbackImages } from '@/lib/queries/bundles'
 
@@ -62,7 +62,6 @@ export default async function BundlesPage() {
 
                 <div className="flex items-center gap-3">
                   <span className="text-sm line-through opacity-50">{formatKes(bundle.compareAtKes)}</span>
-                  <SaveTag amountKes={bundleSavingsKes(bundle)} />
                 </div>
 
                 <Link

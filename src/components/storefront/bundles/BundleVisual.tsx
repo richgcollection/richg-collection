@@ -129,13 +129,3 @@ export function BundleFormula({ bundle, inverted }: { bundle: Bundle; inverted?:
     </div>
   )
 }
-
-export function SaveTag({ amountKes, className = '' }: { amountKes: number; className?: string }) {
-  return (
-    <span
-      className={`bundle-gold inline-block rounded-full px-3 py-1 text-[11px] font-semibold tracking-wide uppercase ${className}`}
-    >
-      Save {formatKes(amountKes)}
-    </span>
-  )
-}

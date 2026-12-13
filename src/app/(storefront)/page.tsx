@@ -44,7 +44,7 @@ export default async function HomePage() {
       <div className="py-16">
         <div className="mx-auto mb-8 flex max-w-6xl items-end justify-between gap-4 px-6">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">Bundle &amp; Save</h2>
+            <h2 className="text-xl font-semibold tracking-tight">The Sets</h2>
             <p className="mt-1 text-sm opacity-70">Complete outfits, priced as a set.</p>
           </div>
           <Link href="/bundles" className="shrink-0 text-sm opacity-70 hover:opacity-100">

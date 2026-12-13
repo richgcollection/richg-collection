@@ -4,8 +4,8 @@ import type { Metadata } from 'next'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { BundleBuilder } from '@/components/storefront/bundles/BundleBuilder'
 import { BundleStrip } from '@/components/storefront/bundles/BundleStrip'
-import { BundleFormula, BundleVisual, SaveTag } from '@/components/storefront/bundles/BundleVisual'
-import { BUNDLES, bundleSavingsKes, getBundle } from '@/lib/bundles'
+import { BundleFormula, BundleVisual } from '@/components/storefront/bundles/BundleVisual'
+import { BUNDLES, getBundle } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
 import { getBundlePieces, pieceImages } from '@/lib/queries/bundles'
 
@@ -61,7 +61,6 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
             <div className="flex items-center gap-3">
               <span className="text-lg">{formatKes(bundle.priceKes)}</span>
               <span className="text-sm line-through opacity-50">{formatKes(bundle.compareAtKes)}</span>
-              <SaveTag amountKes={bundleSavingsKes(bundle)} />
             </div>
             <p className="text-sm leading-relaxed opacity-75">{bundle.description}</p>
             <BundleFormula bundle={bundle} />

@@ -1,8 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { bundleSavingsKes, type Bundle } from '@/lib/bundles'
+import type { Bundle } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
-import { bundlePieces, FannedStack, SaveTag } from './BundleVisual'
+import { bundlePieces, FannedStack } from './BundleVisual'
 
 type Img = { src: string; alt: string }
 
@@ -44,7 +44,6 @@ function BundleCard({ bundle, fallback }: { bundle: Bundle; fallback: Img[] }) {
       )}
 
       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
-      <SaveTag amountKes={bundleSavingsKes(bundle)} className="absolute top-3 left-3" />
 
       <div className="relative flex w-full flex-col gap-1 p-4">
         <span className="text-[10px] tracking-widest text-white/60 uppercase">

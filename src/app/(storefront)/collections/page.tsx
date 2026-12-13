@@ -18,7 +18,7 @@ export default async function CollectionsPage() {
       <section className="mt-10">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">Bundles</h2>
+            <h2 className="text-xl font-semibold tracking-tight">The Sets</h2>
             <p className="mt-1 text-sm opacity-70">Complete outfits, priced as a set.</p>
           </div>
           <Link href="/bundles" className="shrink-0 text-sm opacity-70 hover:opacity-100">

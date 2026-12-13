@@ -68,7 +68,7 @@ export function BundleBuilder({ bundle, pieces }: { bundle: Bundle; pieces: Piec
         })),
       })
       if (result.success) {
-        setFeedback({ ok: true, text: 'Bundle added to your cart.' })
+        setFeedback({ ok: true, text: 'Set added to your cart.' })
         trackMetaPixelEvent('AddToCart', {
           content_ids: rows.map((r) => r.piece!.id),
           content_name: bundle.name,
@@ -221,7 +221,7 @@ export function BundleBuilder({ bundle, pieces }: { bundle: Bundle; pieces: Piec
             <span className="line-through">{formatKes(separateKes)}</span>
           </div>
           <div className="flex items-end justify-between">
-            <span className="text-sm font-medium">Bundle price</span>
+            <span className="text-sm font-medium">Set price</span>
             <span className="text-2xl font-semibold tracking-tight">{formatKes(bundle.priceKes)}</span>
           </div>
           {savingsKes > 0 && (
@@ -239,7 +239,7 @@ export function BundleBuilder({ bundle, pieces }: { bundle: Bundle; pieces: Piec
           onClick={addToCart}
           className="mt-6 w-full rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {isPending ? 'Adding…' : allComplete ? 'Add Bundle to Cart' : 'Choose every piece to continue'}
+          {isPending ? 'Adding…' : allComplete ? 'Add Set to Cart' : 'Choose every piece to continue'}
         </button>
         {feedback && (
           <p className="mt-3 text-center text-xs opacity-80">

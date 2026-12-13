@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const bundle = getBundle((await params).slug)
   if (!bundle) return {}
   return {
-    title: `${bundle.name} Bundle | Rich G Collection`,
+    title: `${bundle.name} Set | Rich G Collection`,
     description: `${bundle.description} ${formatKes(bundle.priceKes)} instead of ${formatKes(bundle.compareAtKes)}.`,
   }
 }
@@ -38,7 +38,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
 
       <nav className="mb-8 text-xs tracking-wide uppercase opacity-60">
         <Link href="/bundles" className="hover:opacity-70">
-          Bundles
+          The Sets
         </Link>
         <span className="mx-2">/</span>
         <span>{bundle.name}</span>
@@ -56,7 +56,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
 
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-start gap-3">
-            <p className="text-xs tracking-widest uppercase opacity-60">{bundle.kicker} bundle</p>
+            <p className="text-xs tracking-widest uppercase opacity-60">{bundle.kicker} set</p>
             <h1 className="text-2xl font-semibold tracking-wide uppercase sm:text-3xl">{bundle.name}</h1>
             <div className="flex items-center gap-3">
               <span className="text-lg">{formatKes(bundle.priceKes)}</span>
@@ -70,7 +70,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
           <BundleBuilder bundle={bundle} pieces={pieces} />
 
           <p className="text-xs leading-relaxed opacity-60">
-            Already have pieces in your cart? The bundle price applies automatically whenever your cart holds a
+            Already have pieces in your cart? The set price applies automatically whenever your cart holds a
             full set.
           </p>
         </div>
@@ -78,7 +78,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
 
       <div className="mt-24">
         <div className="mb-8 flex items-center justify-between">
-          <h2 className="text-xl font-semibold tracking-tight">More Bundles</h2>
+          <h2 className="text-xl font-semibold tracking-tight">More Sets</h2>
           <Link href="/bundles" className="text-sm opacity-70 hover:opacity-100">
             View all
           </Link>

@@ -8,7 +8,7 @@ import { getBundleFallbackImages } from '@/lib/queries/bundles'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Bundles | Rich G Collection',
+  title: 'The Sets | Rich G Collection',
   description: 'Complete outfits for less: shirt and trouser sets, T-shirt 3-packs and gym kits.',
 }
 
@@ -18,10 +18,10 @@ export default async function BundlesPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
       <header className="max-w-2xl">
-        <p className="text-xs tracking-widest uppercase opacity-60">Bundles</p>
+        <p className="text-xs tracking-widest uppercase opacity-60">The Sets</p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Complete the fit. Pay less for it.</h1>
         <p className="mt-3 text-sm opacity-70">
-          Pieces made to be worn together, priced as a set. Choose your colours and sizes — the bundle price
+          Pieces made to be worn together, priced as a set. Choose your colours and sizes — the set price
           applies automatically in your cart.
         </p>
       </header>
@@ -69,7 +69,7 @@ export default async function BundlesPage() {
                   href={`/bundles/${bundle.slug}`}
                   className="mt-2 rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background hover:opacity-90"
                 >
-                  Build Your Bundle
+                  Build Your Set
                 </Link>
               </div>
             </section>

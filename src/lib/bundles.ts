@@ -88,7 +88,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: '3-pack-tshirts',
     name: '3-Pack T-Shirts',
-    kicker: 'The Everyday Set',
+    kicker: 'The Everyday Standard',
     description: 'Three round neck tees, any colours you like. Stock the rotation and save on every one.',
     priceKes: 6_500,
     compareAtKes: 7_500,
@@ -102,7 +102,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'gym-kit',
     name: 'Gym Kit',
-    kicker: 'The Training Set',
+    kicker: 'The Discipline Set',
     description: 'Gym vest and gym shorts, built to move. Everything you need for the session, in one set.',
     priceKes: 5_800,
     compareAtKes: 6_800,
@@ -115,7 +115,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'gym-shorts-and-oversized-tshirt',
     name: 'Gym Shorts + Oversized T-Shirt',
-    kicker: 'The Off-Duty Set',
+    kicker: 'The Discipline Set',
     description: 'A relaxed oversized tee over light gym shorts. Lift in it, leave in it.',
     priceKes: 5_700,
     compareAtKes: 6_700,

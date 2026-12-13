@@ -56,7 +56,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
 
         <div className="flex flex-col gap-6">
           <div className="flex flex-col items-start gap-3">
-            <p className="text-xs tracking-widest uppercase opacity-60">{bundle.kicker} set</p>
+            <p className="text-xs tracking-widest uppercase opacity-60">{bundle.kicker}</p>
             <h1 className="text-2xl font-semibold tracking-wide uppercase sm:text-3xl">{bundle.name}</h1>
             <div className="flex items-center gap-3">
               <span className="text-lg">{formatKes(bundle.priceKes)}</span>

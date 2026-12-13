@@ -54,7 +54,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'collarless-shirt-and-trousers',
     name: 'Collarless Shirt + Trousers',
-    kicker: 'Tailored',
+    kicker: 'The Gentleman Set',
     description:
       'The clean line of a band collar over sharp, tapered trousers. Boardroom to dinner without a tie — pick any colour of each.',
     priceKes: 11_500,
@@ -71,7 +71,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'round-neck-tshirt-and-trousers',
     name: 'Round Neck T-Shirt + Trousers',
-    kicker: 'Smart casual',
+    kicker: 'The Smart Casual Set',
     description:
       'A fitted round neck tee tucked into tailored trousers — the effortless uniform for the modern classic man.',
     priceKes: 8_500,
@@ -88,7 +88,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: '3-pack-tshirts',
     name: '3-Pack T-Shirts',
-    kicker: 'Everyday',
+    kicker: 'The Everyday Set',
     description: 'Three round neck tees, any colours you like. Stock the rotation and save on every one.',
     priceKes: 6_500,
     compareAtKes: 7_500,
@@ -102,7 +102,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'gym-kit',
     name: 'Gym Kit',
-    kicker: 'Training',
+    kicker: 'The Training Set',
     description: 'Gym vest and gym shorts, built to move. Everything you need for the session, in one set.',
     priceKes: 5_800,
     compareAtKes: 6_800,
@@ -115,7 +115,7 @@ export const BUNDLES: Bundle[] = [
   {
     slug: 'gym-shorts-and-oversized-tshirt',
     name: 'Gym Shorts + Oversized T-Shirt',
-    kicker: 'Training',
+    kicker: 'The Off-Duty Set',
     description: 'A relaxed oversized tee over light gym shorts. Lift in it, leave in it.',
     priceKes: 5_700,
     compareAtKes: 6_700,

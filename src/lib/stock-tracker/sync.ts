@@ -31,6 +31,9 @@ import {
  *     either way its SITE ID is sent back for the sheet to store;
  *   - ledger entries the sheet doesn't have are flagged "Needs review", never
  *     deleted;
+ *   - entries edited in the admin keep the site's version until the Apps
+ *     Script has rewritten their row, and rows of entries deleted in the admin
+ *     are ignored until it has removed them (see stock-tracker/outbox);
  *   - each size's stock is set to the sheet balance (plus site entries still
  *     waiting to be written to the sheet), with any leftover difference logged
  *     as an ADJUSTMENT.
@@ -324,7 +327,7 @@ async function loadLedger() {
     select: {
       id: true, productId: true, variantId: true, direction: true, reason: true, quantity: true,
       counterparty: true, createdAt: true, unitCostKes: true, unitPriceKes: true, discountKes: true,
-      note: true, orderId: true, createdById: true, sheetExportedAt: true,
+      note: true, orderId: true, createdById: true, sheetExportedAt: true, sheetDirtyAt: true,
       product: { select: { name: true } },
       variant: { select: { optionValues: { select: { optionValue: { select: { value: true } } } } } },
     },
@@ -385,13 +388,35 @@ export async function planSync(sheets: SheetData) {
   const catalog = await loadCatalog()
   const resolver = makeResolver(catalog)
   const sheet = planSheet(sheets, resolver)
-  const ledger = await loadLedger()
+  const [ledger, deletions] = await Promise.all([loadLedger(), prisma.sheetRowDeletion.findMany({ select: { id: true } })])
   const byId = new Map(ledger.map((e) => [e.id, e]))
+  const effect = (dir: string, qty: number) => (dir === 'IN' ? qty : -qty)
+
+  // Corrections to the sheet balance for rows the sheet hasn't caught up on.
+  const targetFixes: { variant: Variant; d: number }[] = []
+
+  // Rows of entries deleted in the admin: gone from the site, not yet from the sheet.
+  const deleted = new Set(deletions.map((d) => d.id))
+  for (const m of sheet.moves)
+    if (m.siteId && deleted.has(m.siteId) && m.affectsStock) targetFixes.push({ variant: m.variant, d: -effect(m.direction, m.quantity) })
+  sheet.moves = sheet.moves.filter((m) => !(m.siteId && deleted.has(m.siteId)))
 
   const claimed = new Set<string>(sheet.linkedOnly)
   const updates: Update[] = []
   const staleLinks: SheetMove[] = []
   const links: { sheet: string; row: number; id: string }[] = []
+
+  /** Brings a matched entry in line with its row, unless the admin edited it and the row is still the old version. */
+  const reconcile = (entry: Entry, m: SheetMove, linked: boolean) => {
+    if (!entry.sheetDirtyAt) {
+      const u = diffEntry(entry, m, { linked })
+      if (u) updates.push(u)
+      return
+    }
+    if (m.affectsStock) targetFixes.push({ variant: m.variant, d: -effect(m.direction, m.quantity) })
+    const v = entry.variantId ? catalog.byVariantId.get(entry.variantId) : undefined
+    if (v && entryAffectsStock(entry)) targetFixes.push({ variant: v, d: effect(entry.direction, entry.quantity) })
+  }
 
   // 1. Rows already linked by SITE ID.
   for (const m of sheet.moves) {
@@ -399,8 +424,7 @@ export async function planSync(sheets: SheetData) {
     const entry = byId.get(m.siteId)
     if (!entry || claimed.has(entry.id)) { staleLinks.push(m); continue }
     claimed.add(entry.id)
-    const u = diffEntry(entry, m, { linked: true })
-    if (u) updates.push(u)
+    reconcile(entry, m, true)
   }
 
   // 2. Unlinked rows: exact match, then same entry with a different size.
@@ -419,16 +443,14 @@ export async function planSync(sheets: SheetData) {
     const entry = m.variant.variantId ? take(m, (e) => e.variantId === m.variant.variantId) : undefined
     if (!entry) { unmatched.push(m); continue }
     m.id = entry.id
-    const u = diffEntry(entry, m, { linked: false })
-    if (u) updates.push(u)
+    reconcile(entry, m, false)
   }
   const added: SheetMove[] = []
   for (const m of unmatched) {
     const entry = take(m, () => true)
     if (entry) {
       m.id = entry.id
-      const u = diffEntry(entry, m, { linked: false })
-      if (u) updates.push(u)
+      reconcile(entry, m, false)
     } else {
       m.id = randomUUID()
       added.push(m)
@@ -446,7 +468,6 @@ export async function planSync(sheets: SheetData) {
   // sheet balance (plus site entries still on their way to the sheet).
   const projected = new Map<string, number>()
   const bump = (v: Variant, d: number) => projected.set(v.key, (projected.get(v.key) ?? v.stockQty) + d)
-  const effect = (dir: string, qty: number) => (dir === 'IN' ? qty : -qty)
   for (const m of added) if (m.affectsStock) bump(m.variant, effect(m.direction, m.quantity))
   for (const { entry, move, data } of updates) {
     if (!('variantId' in data || 'quantity' in data || 'direction' in data)) continue
@@ -455,6 +476,10 @@ export async function planSync(sheets: SheetData) {
     if (move.affectsStock) bump(move.variant, effect(move.direction, move.quantity))
   }
   const target = new Map(sheet.target)
+  for (const { variant: v, d } of targetFixes) {
+    const t = target.get(v.key) ?? { variant: v, qty: 0 }
+    target.set(v.key, { variant: v, qty: t.qty + d })
+  }
   for (const e of pending) {
     const v = e.variantId ? catalog.byVariantId.get(e.variantId) : undefined
     if (!v) continue

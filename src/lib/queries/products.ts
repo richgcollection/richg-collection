@@ -1,6 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import type { Prisma } from '@prisma/client'
 import { compareSizes, isSizeOption } from '@/lib/sizes'
+import { VISIBLE_PRODUCT } from '@/lib/hidden-products'
+
+/** Published and not on the hidden list: what customers are allowed to see. */
+const STOREFRONT_PRODUCT: Prisma.ProductWhereInput = { status: 'published', ...VISIBLE_PRODUCT }
 
 export type ProductListItem = {
   id: string
@@ -69,7 +73,7 @@ const LIST_SELECT = {
 
 export async function getFeaturedProducts(limit = 4): Promise<ProductListItem[]> {
   const products = await prisma.product.findMany({
-    where: { status: 'published', featured: true },
+    where: { ...STOREFRONT_PRODUCT, featured: true },
     select: LIST_SELECT,
     orderBy: { createdAt: 'desc' },
     take: limit,
@@ -78,13 +82,21 @@ export async function getFeaturedProducts(limit = 4): Promise<ProductListItem[]>
   return products.map(toListItem)
 }
 
+const isTShirt = (name: string) => /\bt-?shirt\b/i.test(name)
+const isShirt = (name: string) => /\bshirt\b/i.test(name) && !isTShirt(name)
+const isRoundNeckTShirt = (name: string) => /\bround neck\b/i.test(name) && isTShirt(name)
+
 /**
- * Home-page "New Arrivals" pins, in display order: black and white shirts
- * first, then black and white T-shirts. Everything else follows, newest first.
+ * Home-page "New Arrivals" pins, in display order: navy, grey and black
+ * round-neck T-shirts, then black and white shirts, then black and white
+ * T-shirts. Everything else follows, newest first.
  */
 const NEW_ARRIVAL_PINS: Array<(name: string) => boolean> = [
-  (name) => /\b(black|white)\b/i.test(name) && /\bshirt\b/i.test(name) && !/\bt-?shirt\b/i.test(name),
-  (name) => /\b(black|white)\b/i.test(name) && /\bt-?shirt\b/i.test(name),
+  (name) => /\bnavy\b/i.test(name) && isRoundNeckTShirt(name),
+  (name) => /\bgr[ae]y\b/i.test(name) && isRoundNeckTShirt(name),
+  (name) => /\bblack\b/i.test(name) && isRoundNeckTShirt(name),
+  (name) => /\b(black|white)\b/i.test(name) && isShirt(name),
+  (name) => /\b(black|white)\b/i.test(name) && isTShirt(name),
 ]
 
 function newArrivalRank(name: string): number {
@@ -99,7 +111,7 @@ export async function getNewArrivals(limit: number): Promise<ProductListItem[]> 
 }
 
 export async function getProducts(params: ProductListParams = {}): Promise<ProductListItem[]> {
-  const where: Prisma.ProductWhereInput = { status: 'published' }
+  const where: Prisma.ProductWhereInput = { ...STOREFRONT_PRODUCT }
 
   if (params.categorySlug) {
     where.categories = {
@@ -167,7 +179,9 @@ export async function getSubcategories(parentId: string) {
 
 export async function getCategories() {
   return prisma.category.findMany({
-    where: { parentId: { not: null } },
+    // Only subcategories customers can actually shop (e.g. not one whose
+    // products are all hidden).
+    where: { parentId: { not: null }, products: { some: { product: STOREFRONT_PRODUCT } } },
     orderBy: { name: 'asc' },
     select: { id: true, name: true, slug: true },
   })
@@ -181,6 +195,15 @@ export type CategoryListItem = {
   imageUrl: string | null
 }
 
+/**
+ * Collection thumbnails: a top-level category listed here uses the newest
+ * published product whose name contains every word given. Others use their
+ * newest product.
+ */
+const COLLECTION_THUMBNAIL_PRODUCT: Record<string, string[]> = {
+  shirts: ['white', 'collarless', 'shirt'],
+}
+
 export async function getCollectionCategories(): Promise<CategoryListItem[]> {
   const topLevel = await prisma.category.findMany({
     where: { parentId: null },
@@ -191,17 +214,31 @@ export async function getCollectionCategories(): Promise<CategoryListItem[]> {
   return Promise.all(
     topLevel.map(async (category) => {
       const where: Prisma.ProductWhereInput = {
-        status: 'published',
+        ...STOREFRONT_PRODUCT,
         categories: { some: { category: { OR: [{ id: category.id }, { parentId: category.id }] } } },
       }
 
-      const [productCount, product] = await Promise.all([
+      const imageSelect = {
+        images: { orderBy: { position: 'asc' as const }, take: 1, select: { url: true } },
+      }
+      const thumbnailWords = COLLECTION_THUMBNAIL_PRODUCT[category.slug]
+
+      const [productCount, product, preferred] = await Promise.all([
         prisma.product.count({ where }),
-        prisma.product.findFirst({
-          where,
-          orderBy: { createdAt: 'desc' },
-          select: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
-        }),
+        prisma.product.findFirst({ where, orderBy: { createdAt: 'desc' }, select: imageSelect }),
+        thumbnailWords
+          ? prisma.product.findFirst({
+              where: {
+                AND: [
+                  where,
+                  ...thumbnailWords.map((word) => ({ name: { contains: word, mode: 'insensitive' as const } })),
+                  { images: { some: {} } },
+                ],
+              },
+              orderBy: { createdAt: 'desc' },
+              select: imageSelect,
+            })
+          : null,
       ])
 
       return {
@@ -209,7 +246,7 @@ export async function getCollectionCategories(): Promise<CategoryListItem[]> {
         name: category.name,
         slug: category.slug,
         productCount,
-        imageUrl: product?.images[0]?.url ?? null,
+        imageUrl: preferred?.images[0]?.url ?? product?.images[0]?.url ?? null,
       }
     }),
   )
@@ -218,8 +255,9 @@ export async function getCollectionCategories(): Promise<CategoryListItem[]> {
 export type ProductDetail = Awaited<ReturnType<typeof getProductBySlug>>
 
 export async function getProductBySlug(slug: string) {
-  const product = await prisma.product.findUnique({
-    where: { slug, status: 'published' },
+  // Hidden products 404, even from an old link.
+  const product = await prisma.product.findFirst({
+    where: { slug, ...STOREFRONT_PRODUCT },
     include: {
       images: { orderBy: { position: 'asc' } },
       categories: { include: { category: true } },

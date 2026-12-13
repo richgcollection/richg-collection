@@ -6,7 +6,9 @@
  *
  * Each run (every 10 minutes, or "Rich G Sync → Sync now"):
  *   1. adds stock entries made on the website (online orders, admin stock
- *      in/out) to the bottom of Stock In / Stock Out;
+ *      in/out) to the bottom of Stock In / Stock Out, rewrites rows of
+ *      entries edited in the website admin and deletes rows of entries
+ *      deleted there (matched by SITE ID);
  *   2. sends Stock In, Stock Out and PROFIT to the website, which updates
  *      stock, sales and customers to match;
  *   3. writes each row's SITE ID back, which links the row to its website
@@ -58,9 +60,9 @@ function sync_() {
   if (!lock.tryLock(30 * 1000)) return 'Another sync is already running. Try again in a minute.';
   try {
     var ss = SpreadsheetApp.getActive();
-    var added = pullFromSite_(ss);
+    var pulled = pullFromSite_(ss);
     var res = pushToSite_(ss);
-    var msg = (added ? added + ' website entr' + (added === 1 ? 'y' : 'ies') + ' added to the sheet. ' : '') + res.status + ': ' + res.message;
+    var msg = (pulled ? pulled + ' ' : '') + res.status + ': ' + res.message;
     if (res.problems && res.problems.length) msg += '\n\nProblems:\n- ' + res.problems.slice(0, 15).join('\n- ');
     writeStatus_(ss, res.status + ': ' + res.message);
     return msg;
@@ -72,32 +74,103 @@ function sync_() {
   }
 }
 
-/** Website → sheet: append entries the sheet doesn't have yet. */
+/**
+ * Website → sheet: append entries the sheet doesn't have yet, rewrite rows of
+ * entries edited on the website and delete rows of entries deleted there.
+ * Returns a short summary ('' when there was nothing to do).
+ */
 function pullFromSite_(ss) {
   var data = call_('get', '/api/sheets/outbox');
   var rows = data.rows || [];
-  if (!rows.length) return 0;
-  var done = [];
-  rows.forEach(function (r) {
-    var sheet = ss.getSheetByName(r.sheet);
-    if (!sheet) return;
-    var layout = layout_(sheet);
-    var target = lastDataRow_(sheet, layout) + 1;
-    Object.keys(r.values).forEach(function (key) {
+  var updates = data.updates || [];
+  var deletions = data.deletions || [];
+  if (!rows.length && !updates.length && !deletions.length) return '';
+
+  var layouts = {};
+  function layoutOf(sheet) {
+    var name = sheet.getName();
+    if (!layouts[name]) layouts[name] = layout_(sheet);
+    return layouts[name];
+  }
+  function writeValues(sheet, layout, rowNum, values) {
+    Object.keys(values).forEach(function (key) {
       var col = layout.cols[key];
       if (!col) return;
-      var v = r.values[key];
+      var v = values[key];
       if (key === 'DATE' && v) {
         var p = String(v).split('-');
         v = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
       }
-      sheet.getRange(target, col).setValue(v === null ? '' : v);
+      sheet.getRange(rowNum, col).setValue(v === null ? '' : v);
     });
-    done.push(r.id);
+  }
+
+  // 1. New website entries go at the bottom.
+  var appended = [];
+  rows.forEach(function (r) {
+    var sheet = ss.getSheetByName(r.sheet);
+    if (!sheet) return;
+    var layout = layoutOf(sheet);
+    writeValues(sheet, layout, lastDataRow_(sheet, layout) + 1, r.values);
+    appended.push(r.id);
   });
   SpreadsheetApp.flush();
-  call_('post', '/api/sheets/outbox', { ids: done });
-  return done.length;
+
+  // 2. Edited entries: rewrite their row. A row that's no longer in the
+  //    sheet is acknowledged anyway (the website then flags the entry).
+  var updated = [];
+  var rewritten = 0;
+  var indexes = {};
+  updates.forEach(function (u) {
+    var sheet = ss.getSheetByName(u.sheet);
+    if (!sheet) return;
+    var layout = layoutOf(sheet);
+    if (!indexes[u.sheet]) indexes[u.sheet] = siteIdRows_(sheet, layout);
+    var rowNum = indexes[u.sheet][u.id];
+    if (rowNum) { writeValues(sheet, layout, rowNum, u.values); rewritten++; }
+    updated.push(u.id);
+  });
+  SpreadsheetApp.flush();
+
+  // 3. Deleted entries: remove their rows, bottom first so row numbers hold.
+  var deleted = [];
+  var removed = 0;
+  var bySheet = {};
+  deletions.forEach(function (d) { (bySheet[d.sheet] = bySheet[d.sheet] || []).push(d.id); });
+  Object.keys(bySheet).forEach(function (name) {
+    var sheet = ss.getSheetByName(name);
+    if (!sheet) return;
+    var index = siteIdRows_(sheet, layoutOf(sheet));
+    var rowNums = [];
+    bySheet[name].forEach(function (id) {
+      if (index[id]) rowNums.push(index[id]);
+      deleted.push(id);
+    });
+    rowNums.sort(function (a, b) { return b - a; }).forEach(function (r) { sheet.deleteRow(r); removed++; });
+  });
+  SpreadsheetApp.flush();
+
+  call_('post', '/api/sheets/outbox', { ids: appended, updated: updated, deleted: deleted, asOf: data.asOf });
+
+  var parts = [];
+  if (appended.length) parts.push(appended.length + ' website entr' + (appended.length === 1 ? 'y' : 'ies') + ' added to the sheet.');
+  if (rewritten) parts.push(rewritten + ' row' + (rewritten === 1 ? '' : 's') + ' updated from website edits.');
+  if (removed) parts.push(removed + ' row' + (removed === 1 ? '' : 's') + ' deleted (removed on the website).');
+  return parts.join(' ');
+}
+
+/** SITE ID → row number for a linked sheet. */
+function siteIdRows_(sheet, layout) {
+  var col = layout.cols[SITE_ID];
+  var index = {};
+  var last = sheet.getLastRow();
+  if (!col || last <= layout.headerRow) return index;
+  var vals = sheet.getRange(layout.headerRow + 1, col, last - layout.headerRow, 1).getValues();
+  vals.forEach(function (v, i) {
+    var id = String(v[0]).trim();
+    if (id && !index[id]) index[id] = layout.headerRow + 1 + i;
+  });
+  return index;
 }
 
 /** Sheet → website: send the rows, store the SITE IDs that come back. */

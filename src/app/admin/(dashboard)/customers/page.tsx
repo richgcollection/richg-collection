@@ -7,6 +7,7 @@ import { CustomerRow, type CustomerPurchase } from '@/components/admin/CustomerR
 import { CustomerPhoneEditor } from '@/components/admin/CustomerPhoneEditor'
 import { CustomerEditButton } from '@/components/admin/CustomerEditButton'
 import { getLedgerByCustomer } from '@/lib/customers'
+import { getCurrentAdmin, isAdminRole } from '@/lib/auth/dal'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,6 +22,7 @@ export default async function AdminCustomersPage({
   const query = q?.trim()
   const missingPhone = missing === 'phone'
 
+  const canDeleteOrders = isAdminRole(await getCurrentAdmin())
   const [customers, products, ledger, missingPhoneCount] = await Promise.all([
     prisma.customer.findMany({
       where: {
@@ -45,14 +47,28 @@ export default async function AdminCustomersPage({
             id: true,
             orderNumber: true,
             paymentStatus: true,
+            status: true,
             createdAt: true,
             items: {
               select: {
                 id: true,
+                productId: true,
+                variantId: true,
                 nameSnapshot: true,
                 variantSnapshot: true,
                 quantity: true,
                 lineTotalKes: true,
+              },
+            },
+            stockMovements: {
+              orderBy: { createdAt: 'asc' },
+              select: {
+                id: true,
+                productId: true,
+                variantId: true,
+                direction: true,
+                quantity: true,
+                product: { select: { name: true } },
               },
             },
           },
@@ -123,7 +139,7 @@ export default async function AdminCustomersPage({
         </thead>
         {customers.map((customer) => {
           const purchases: CustomerPurchase[] = customer.orders.flatMap((order) =>
-            order.items.map((item) => ({
+            order.items.map((item, index) => ({
               key: item.id,
               productName: item.nameSnapshot,
               variantLabel: item.variantSnapshot,
@@ -135,6 +151,17 @@ export default async function AdminCustomersPage({
               orderId: order.id,
               orderNumber: order.orderNumber,
               paymentStatus: order.paymentStatus,
+              // Deleting removes the whole order, so offer it once per order.
+              orderDelete:
+                canDeleteOrders && index === 0
+                  ? {
+                      orderId: order.id,
+                      orderNumber: order.orderNumber,
+                      status: order.status,
+                      items: order.items,
+                      movements: order.stockMovements,
+                    }
+                  : undefined,
             })),
           )
           // Sales recorded under Inventory → Stock Out (online sales already appear above as orders).
@@ -153,6 +180,7 @@ export default async function AdminCustomersPage({
               orderId: null,
               orderNumber: null,
               paymentStatus: null,
+              movementId: sale.id,
             })
           }
 

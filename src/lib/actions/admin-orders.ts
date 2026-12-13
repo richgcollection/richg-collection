@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { requireAdmin, requireAdminRole } from '@/lib/auth/dal'
 import { prisma } from '@/lib/prisma'
 import { markOrderPaid } from '@/lib/orders'
+import { sendOrderPaidEmails, type OrderEmailReport } from '@/lib/order-emails'
 import { applyOrderStockOut, restoreOrderStock } from '@/lib/inventory'
 import { isStockReturnedStatus } from '@/lib/order-stock'
 import { syncAffiliateCommissions } from '@/lib/affiliates'
@@ -107,6 +108,16 @@ export async function markOrderPaidAction(orderId: string): Promise<ActionResult
   revalidatePath(`/admin/orders/${orderId}`)
   revalidatePath('/admin/orders')
   return { success: true }
+}
+
+/**
+ * Re-sends the order emails for a paid order: the "New order" alert to the
+ * shop, plus the customer confirmation when `customer` is true. Reports who
+ * it reached or the exact error, so it doubles as an email delivery check.
+ */
+export async function resendOrderEmailsAction(orderId: string, customer: boolean): Promise<OrderEmailReport> {
+  await requireAdmin()
+  return sendOrderPaidEmails(orderId, { customer })
 }
 
 const deleteSchema = z.object({

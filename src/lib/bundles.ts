@@ -52,6 +52,24 @@ export type Bundle = {
 
 export const BUNDLES: Bundle[] = [
   {
+    slug: 'signature-collection',
+    name: 'Collarless Shirt + Trousers + T-Shirt',
+    kicker: 'The Signature Collection',
+    description:
+      'The full wardrobe in one: a collarless shirt and tailored trousers for the occasion, and a round neck tee for everything after. Pick any colour of each.',
+    priceKes: 13_000,
+    compareAtKes: 15_500,
+    slots: [
+      { key: 'shirt', label: 'Collarless shirt', type: 'collarless-shirt' },
+      { key: 'trousers', label: 'Trousers', type: 'trousers' },
+      { key: 'tshirt', label: 'Round neck T-shirt', type: 'round-neck-tshirt' },
+    ],
+    images: [
+      { src: '/images/bundles/signature-shirt.jpg', alt: 'White collarless shirt with black trousers' },
+      { src: '/images/bundles/signature-tshirt.jpg', alt: 'Black round neck T-shirt' },
+    ],
+  },
+  {
     slug: 'collarless-shirt-and-trousers',
     name: 'Collarless Shirt + Trousers',
     kicker: 'The Gentleman Set',

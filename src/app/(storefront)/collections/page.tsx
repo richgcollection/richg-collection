@@ -19,7 +19,7 @@ export default async function CollectionsPage() {
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">The Sets</h2>
-            <p className="mt-1 text-sm opacity-70">Complete outfits, priced as a set.</p>
+            <p className="mt-1 text-sm opacity-70">Full outfits styled as one.</p>
           </div>
           <Link href="/bundles" className="shrink-0 text-sm opacity-70 hover:opacity-100">
             View all

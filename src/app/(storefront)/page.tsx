@@ -45,7 +45,7 @@ export default async function HomePage() {
         <div className="mx-auto mb-8 flex max-w-6xl items-end justify-between gap-4 px-6">
           <div>
             <h2 className="text-xl font-semibold tracking-tight">The Sets</h2>
-            <p className="mt-1 text-sm opacity-70">Complete outfits, priced as a set.</p>
+            <p className="mt-1 text-sm opacity-70">Full outfits styled as one.</p>
           </div>
           <Link href="/bundles" className="shrink-0 text-sm opacity-70 hover:opacity-100">
             View all

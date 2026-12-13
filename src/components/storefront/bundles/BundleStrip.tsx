@@ -11,7 +11,7 @@ export function BundleStrip({ bundles, fallbacks }: { bundles: Bundle[]; fallbac
   return (
     <div
       className={`-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-2 [scrollbar-width:none] lg:mx-0 lg:grid lg:overflow-visible lg:px-0 ${
-        bundles.length >= 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
+        bundles.length === 6 ? 'lg:grid-cols-3' : bundles.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'
       }`}
     >
       {bundles.map((bundle) => (

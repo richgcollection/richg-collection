@@ -79,6 +79,7 @@ export function ProductForm({
       setError(result.error)
     } else if (result?.success) {
       // Creating redirects away on success, so this only ever fires for edits.
+      if (result.warning) setError(`Other changes were saved. ${result.warning}`)
       setJustSaved(true)
       setTimeout(() => setJustSaved(false), 3000)
     }

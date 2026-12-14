@@ -9,6 +9,7 @@ import { addBundleToCartAction } from '@/lib/actions/cart'
 import type { Bundle } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
 import type { BundlePiece, PiecesByType } from '@/lib/queries/bundles'
+import { findVariant } from '@/lib/variants'
 
 type Pick = { productId: string | null; selected: Record<string, string> }
 
@@ -16,7 +17,7 @@ function resolveVariant(piece: BundlePiece, selected: Record<string, string>) {
   if (piece.variants.length === 0) return null
   const ids = Object.values(selected)
   if (ids.length < piece.options.length) return undefined
-  return piece.variants.find((v) => ids.every((id) => v.optionValueIds.includes(id))) ?? undefined
+  return findVariant(piece.variants, ids)
 }
 
 /**

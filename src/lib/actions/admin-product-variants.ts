@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireAdmin } from '@/lib/auth/dal'
 import { prisma } from '@/lib/prisma'
+import { newDimensionConflict } from '@/lib/variant-dimensions'
 import type { VariantRow } from '@/components/admin/VariantStockEditor'
 
 type AddSizesResult = { success: true; data: VariantRow[] } | { success: false; error: string }
@@ -45,6 +46,9 @@ export async function addSizesAction(
   if (sizes.length === 0 && colors.length === 0) {
     return { success: false, error: 'Enter at least one size or color.' }
   }
+
+  const conflict = await newDimensionConflict(productId, sizes, colors)
+  if (conflict) return { success: false, error: conflict }
 
   const existingVariants = await prisma.productVariant.findMany({
     where: { productId },

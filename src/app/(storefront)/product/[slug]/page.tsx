@@ -3,6 +3,7 @@ import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { ProductGallery } from '@/components/storefront/ProductGallery'
 import { VariantSelector } from '@/components/storefront/VariantSelector'
 import { getProductBySlug } from '@/lib/queries/products'
+import { usableOptions } from '@/lib/variants'
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -38,7 +39,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           <VariantSelector
             productId={product.id}
-            options={product.options}
+            options={usableOptions(product.options, product.variants)}
             variants={product.variants}
             basePriceKes={displayPriceKes}
             compareAtPriceKes={product.salePriceKes ? product.basePriceKes : null}

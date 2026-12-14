@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { BUNDLES, colourOf, pieceTypeOf, type Bundle, type PieceType } from '@/lib/bundles'
 import { compareSizes, isSizeOption } from '@/lib/sizes'
+import { usableOptions } from '@/lib/variants'
 
 /** One product a bundle slot can be filled with, shaped for the builder UI. */
 export type BundlePiece = {
@@ -57,13 +58,16 @@ export async function getBundlePieces(bundles: Bundle[] = BUNDLES): Promise<Piec
       priceKes: basePriceKes,
       imageUrl: product.images[0]?.url ?? null,
       inStock,
-      options: product.options.map((option) => ({
-        id: option.id,
-        name: option.name,
-        values: option.values
-          .map((v) => ({ id: v.id, value: v.value }))
-          .sort((a, b) => (isSizeOption(option.name) ? compareSizes(a.value, b.value) : 0)),
-      })),
+      options: usableOptions(
+        product.options.map((option) => ({
+          id: option.id,
+          name: option.name,
+          values: option.values
+            .map((v) => ({ id: v.id, value: v.value }))
+            .sort((a, b) => (isSizeOption(option.name) ? compareSizes(a.value, b.value) : 0)),
+        })),
+        variants,
+      ),
       variants,
     })
   }

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { trackMetaPixelEvent } from '@/components/analytics/MetaPixel'
 import { addToCartAction } from '@/lib/actions/cart'
 import { formatKes } from '@/lib/money'
+import { findVariant } from '@/lib/variants'
 
 type OptionValue = { id: string; value: string }
 type Option = { id: string; name: string; values: OptionValue[] }
@@ -32,11 +33,7 @@ export function VariantSelector({
     if (variants.length === 0) return null
     const selectedIds = Object.values(selected)
     if (selectedIds.length < options.length) return null
-    return (
-      variants.find((variant) =>
-        selectedIds.every((id) => variant.optionValueIds.includes(id)),
-      ) ?? null
-    )
+    return findVariant(variants, selectedIds) ?? null
   }, [selected, variants, options.length])
 
   const displayPriceKes = selectedVariant?.priceKes ?? basePriceKes

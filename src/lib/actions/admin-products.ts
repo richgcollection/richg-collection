@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { requireAdmin } from '@/lib/auth/dal'
 import { prisma } from '@/lib/prisma'
 import { slugify } from '@/lib/slug'
+import { newDimensionConflict } from '@/lib/variant-dimensions'
 import type { ActionResult } from '@/lib/actions/cart'
 
 const productSchema = z.object({
@@ -111,8 +112,16 @@ async function getOrCreateOptionValue(option: { id: string; values: { id: string
  * option dimension; with both, it creates the full Size×Color cartesian set.
  * Never removes existing combinations — see removeVariantAction.
  */
-async function syncSizes(productId: string, sizes: string[], colors: string[], defaultStockPerSize: number) {
+async function syncSizes(
+  productId: string,
+  sizes: string[],
+  colors: string[],
+  defaultStockPerSize: number,
+): Promise<string | undefined> {
   if (sizes.length === 0 && colors.length === 0) return
+
+  const conflict = await newDimensionConflict(productId, sizes, colors)
+  if (conflict) return conflict
 
   const existingVariants = await prisma.productVariant.findMany({
     where: { productId },
@@ -219,11 +228,11 @@ export async function updateProductAction(productId: string, formData: FormData)
   const sizes = parseSizes(formData)
   const colors = parseColors(formData)
   const defaultStock = Number(formData.get('defaultStockPerSize') ?? 0)
-  await syncSizes(productId, sizes, colors, defaultStock)
+  const warning = await syncSizes(productId, sizes, colors, defaultStock)
 
   revalidatePath('/admin/products')
   revalidatePath(`/admin/products/${productId}/edit`)
-  return { success: true }
+  return warning ? { success: true, warning } : { success: true }
 }
 
 export async function deleteProductAction(productId: string): Promise<ActionResult> {

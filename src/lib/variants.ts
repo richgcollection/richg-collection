@@ -14,7 +14,10 @@ type VariantLike = { stockQty: number; optionValueIds: string[] }
 
 /**
  * The options a customer must choose: only those every variant uses, and only
- * the values some variant uses. A product without variants needs no choice.
+ * the values some variant uses. An option left with a single value is implied
+ * (e.g. Color "Navy Blue" on the Navy Blue T-Shirt), so it isn't asked for:
+ * findVariant still matches, since every variant carries that value. A product
+ * without variants needs no choice.
  */
 export function usableOptions<O extends OptionLike>(options: O[], variants: VariantLike[]): O[] {
   if (variants.length === 0) return []
@@ -23,7 +26,7 @@ export function usableOptions<O extends OptionLike>(options: O[], variants: Vari
     .map((option) => ({ ...option, values: option.values.filter((value) => used.has(value.id)) }))
     .filter((option) => {
       const ids = new Set(option.values.map((v) => v.id))
-      return ids.size > 0 && variants.every((v) => v.optionValueIds.some((id) => ids.has(id)))
+      return ids.size > 1 && variants.every((v) => v.optionValueIds.some((id) => ids.has(id)))
     })
 }
 

@@ -1,3 +1,4 @@
+import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import { MetaPixel } from '@/components/analytics/MetaPixel'
 import { Footer } from '@/components/storefront/Footer'
 import { Nav } from '@/components/storefront/Nav'
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic'
 export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
+      <GoogleAnalytics />
       <MetaPixel />
       <Nav />
       <main className="flex-1">{children}</main>

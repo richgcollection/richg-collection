@@ -26,7 +26,7 @@ export async function addSalesRecordCustomers({ apply }: { apply: boolean }): Pr
   const [customers, sales] = await Promise.all([
     prisma.customer.findMany({ select: { firstName: true, lastName: true } }),
     prisma.stockMovement.findMany({
-      where: { direction: 'OUT', reason: 'MANUAL_SALE', counterparty: { not: null } },
+      where: { direction: 'OUT', reason: { in: ['MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE'] }, orderId: null, counterparty: { not: null } },
       orderBy: { createdAt: 'asc' },
       select: { counterparty: true, quantity: true, unitPriceKes: true, discountKes: true, createdAt: true, product: { select: { name: true } } },
     }),

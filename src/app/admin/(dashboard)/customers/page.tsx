@@ -167,7 +167,7 @@ export default async function AdminCustomersPage({
           // Sales recorded under Inventory → Stock Out (online sales already appear above as orders).
           const customerLedger = ledger.get(customer.id)
           for (const sale of customerLedger?.sales ?? []) {
-            if (sale.reason !== 'MANUAL_SALE') continue
+            if (sale.fromOrder) continue
             purchases.push({
               key: sale.id,
               productName: sale.productName,

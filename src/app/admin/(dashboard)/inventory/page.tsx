@@ -19,6 +19,7 @@ const REASON_LABELS: Record<StockMovementReason, string> = {
   DAMAGE: 'Damage',
   REWARD: 'Reward',
   INFLUENCER: 'Influencer',
+  INFLUENCER_SALE: 'Influencer Sale',
   ADJUSTMENT: 'Adjustment',
 }
 

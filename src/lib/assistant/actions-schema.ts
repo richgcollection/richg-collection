@@ -6,7 +6,7 @@ import { z } from 'zod'
  * (which re-validates whatever the browser sends back).
  */
 
-const NON_SALE_OUT = ['MANUAL_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT'] as const
+const NON_SALE_OUT = ['MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT'] as const
 const FULFILLMENT = ['PENDING', 'PROCESSING', 'SHIPPED', 'COMPLETED', 'CANCELLED', 'REFUNDED', 'FAILED'] as const
 
 export const ACTION_SCHEMAS = {

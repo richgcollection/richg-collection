@@ -90,7 +90,9 @@ const normalizeName = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
 
 export type LedgerSale = {
   id: string
-  reason: 'MANUAL_SALE' | 'ONLINE_SALE'
+  reason: 'MANUAL_SALE' | 'ONLINE_SALE' | 'INFLUENCER_SALE'
+  /** Written by a website order (shown with the order rather than as a stock-out sale). */
+  fromOrder: boolean
   productName: string
   variantLabel: string | null
   quantity: number
@@ -122,7 +124,7 @@ export async function getLedgerByCustomer(): Promise<Map<string, CustomerLedger>
   const [customers, sales] = await Promise.all([
     prisma.customer.findMany({ select: { id: true, firstName: true, lastName: true, phone: true } }),
     prisma.stockMovement.findMany({
-      where: { direction: 'OUT', reason: { in: ['MANUAL_SALE', 'ONLINE_SALE'] } },
+      where: { direction: 'OUT', reason: { in: ['MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE'] } },
       orderBy: { createdAt: 'desc' },
       select: {
         id: true,
@@ -132,6 +134,7 @@ export async function getLedgerByCustomer(): Promise<Map<string, CustomerLedger>
         discountKes: true,
         counterparty: true,
         createdAt: true,
+        orderId: true,
         order: { select: { guestPhone: true } },
         product: { select: { name: true } },
         variant: { select: { optionValues: { select: { optionValue: { select: { value: true } } } } } },
@@ -165,6 +168,7 @@ export async function getLedgerByCustomer(): Promise<Map<string, CustomerLedger>
     entry.sales.push({
       id: s.id,
       reason: s.reason as LedgerSale['reason'],
+      fromOrder: s.orderId != null,
       productName: s.product.name,
       variantLabel: s.variant?.optionValues.map((ov) => ov.optionValue.value).join(' / ') || null,
       quantity: s.quantity,

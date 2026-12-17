@@ -19,6 +19,8 @@ export type InventoryCustomerOption = {
 
 const OUT_REASONS = [
   { value: 'MANUAL_SALE', label: 'Manual / In-Person Sale' },
+  { value: 'ONLINE_SALE', label: 'Online Sale' },
+  { value: 'INFLUENCER_SALE', label: 'Influencer Sale' },
   { value: 'DAMAGE', label: 'Damage' },
   { value: 'REWARD', label: 'Reward' },
   { value: 'INFLUENCER', label: 'Influencer Gifting' },

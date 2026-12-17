@@ -20,7 +20,7 @@ export type Outbox = { asOf: string; rows: OutboxRow[]; updates: OutboxRow[]; de
 
 const OUTBOX_WHERE: Prisma.StockMovementWhereInput = {
   sheetExportedAt: null,
-  reason: { in: ['RESTOCK', 'MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER', 'REWARD', 'DAMAGE'] },
+  reason: { in: ['RESTOCK', 'MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE', 'INFLUENCER', 'REWARD', 'DAMAGE'] },
   OR: [{ orderId: { not: null } }, { createdById: { not: null } }],
 }
 

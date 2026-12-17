@@ -131,7 +131,7 @@ export async function recordStockIn(input: {
   return { success: true }
 }
 
-export const NON_SALE_OUT_REASONS = ['MANUAL_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT'] as const
+export const NON_SALE_OUT_REASONS = ['MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT'] as const
 export type ManualStockOutReason = (typeof NON_SALE_OUT_REASONS)[number]
 
 export type StockOutItem = {
@@ -229,7 +229,7 @@ export async function recordStockOut(input: {
 }
 
 /** Reasons an admin can switch a stock-out entry between when editing it. */
-export const EDITABLE_OUT_REASONS = ['MANUAL_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER'] as const
+export const EDITABLE_OUT_REASONS = ['MANUAL_SALE', 'ONLINE_SALE', 'INFLUENCER_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER'] as const
 export type EditableOutReason = (typeof EDITABLE_OUT_REASONS)[number]
 
 /** Entries recorded against another colour (sheet substitution) never touched stock. */
@@ -328,7 +328,7 @@ export async function updateStockMovement(input: StockMovementEdit): Promise<Sto
       } else {
         // A sheet-only "ONLINE SALE" row (no order) keeps its type.
         const reason: StockMovementReason = input.reason ?? m.reason
-        const isSale = reason === 'MANUAL_SALE' || reason === 'ONLINE_SALE'
+        const isSale = reason === 'MANUAL_SALE' || reason === 'ONLINE_SALE' || reason === 'INFLUENCER_SALE'
         const price = isSale ? (input.unitPriceKes ?? null) : null
         const discount = isSale ? (m.discountKes ?? 0) : 0
         if (discount > 0 && price == null) throw new MovementEditError('This sale has a discount, so it needs a price per unit.')

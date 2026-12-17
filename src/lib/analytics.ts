@@ -30,13 +30,14 @@ export const DEFAULT_RANGE: RangeKey = '90d'
 
 export type Granularity = 'day' | 'week' | 'month'
 
-const SALE_REASONS: StockMovementReason[] = ['ONLINE_SALE', 'MANUAL_SALE']
+const SALE_REASONS: StockMovementReason[] = ['ONLINE_SALE', 'MANUAL_SALE', 'INFLUENCER_SALE']
 const GIVEAWAY_REASONS: StockMovementReason[] = ['REWARD', 'INFLUENCER', 'DAMAGE', 'ADJUSTMENT']
 
 export const OUT_REASON_LABELS: Record<Exclude<StockMovementReason, 'RESTOCK'>, string> = {
   ONLINE_SALE: 'Online sale',
   MANUAL_SALE: 'Manual sale',
   INFLUENCER: 'Influencer',
+  INFLUENCER_SALE: 'Influencer sale',
   REWARD: 'Reward',
   DAMAGE: 'Damage',
   ADJUSTMENT: 'Adjustment',

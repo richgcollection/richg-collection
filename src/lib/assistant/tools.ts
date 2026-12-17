@@ -371,7 +371,7 @@ export const TOOLS = [
     description: 'Recent stock ledger entries (restocks, sales, giveaways, damage, adjustments), newest first.',
     schema: z.object({
       productId: z.string().optional(),
-      reason: z.enum(['RESTOCK', 'ONLINE_SALE', 'MANUAL_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT']).optional(),
+      reason: z.enum(['RESTOCK', 'ONLINE_SALE', 'MANUAL_SALE', 'INFLUENCER_SALE', 'DAMAGE', 'REWARD', 'INFLUENCER', 'ADJUSTMENT']).optional(),
       limit: z.number().int().min(1).max(100).optional().describe('Default 30.'),
     }),
     run: async ({ productId, reason, limit }) => {
@@ -447,7 +447,7 @@ export const TOOLS = [
   tool({
     name: 'propose_stock_out',
     action: true,
-    description: `Propose recording stock that left outside the website: a manual sale (shop, WhatsApp, phone), a giveaway (REWARD, INFLUENCER), DAMAGE or an ADJUSTMENT. Reasons: ${NON_SALE_OUT_REASONS.join(', ')}. Does NOT change anything by itself: the admin confirms on a card. Get ids from find_products first. For MANUAL_SALE include unitPriceKes.`,
+    description: `Propose recording stock that left outside the website: a manual sale (shop, WhatsApp, phone), a giveaway (REWARD, INFLUENCER), DAMAGE or an ADJUSTMENT. Reasons: ${NON_SALE_OUT_REASONS.join(', ')}. Does NOT change anything by itself: the admin confirms on a card. Get ids from find_products first. For MANUAL_SALE, ONLINE_SALE (sold online outside the website checkout, e.g. Instagram DM) and INFLUENCER_SALE (sold to an influencer) include unitPriceKes.`,
     schema: ACTION_SCHEMAS.stock_out,
     run: async (input, ctx) => {
       const lines: string[] = []

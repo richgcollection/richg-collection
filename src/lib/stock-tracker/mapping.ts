@@ -71,6 +71,7 @@ export const REASON_BY_SHEET_TYPE: Record<string, { reason: StockMovementReason;
   SALE: { reason: 'MANUAL_SALE' },
   'ONLINE SALE': { reason: 'ONLINE_SALE' },
   INFLUENCER: { reason: 'INFLUENCER' },
+  'INFLUENCER SALE': { reason: 'INFLUENCER_SALE' },
   REWARD: { reason: 'REWARD' },
   EMPLOYEE: { reason: 'REWARD', note: 'Employee' },
   DAMAGE: { reason: 'DAMAGE' },
@@ -80,6 +81,7 @@ export const SHEET_TYPE_BY_REASON: Partial<Record<StockMovementReason, string>> 
   MANUAL_SALE: 'SALE',
   ONLINE_SALE: 'ONLINE SALE',
   INFLUENCER: 'INFLUENCER',
+  INFLUENCER_SALE: 'INFLUENCER SALE',
   REWARD: 'REWARD',
   DAMAGE: 'DAMAGE',
 }

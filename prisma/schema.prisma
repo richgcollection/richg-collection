@@ -42,6 +42,7 @@ enum StockMovementReason {
   DAMAGE
   REWARD
   INFLUENCER
+  INFLUENCER_SALE
   ADJUSTMENT
 }
 

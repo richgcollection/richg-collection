@@ -25,6 +25,8 @@ export type EditableMovement = {
 
 const OUT_REASONS = [
   { value: 'MANUAL_SALE', label: 'Manual / In-Person Sale' },
+  { value: 'ONLINE_SALE', label: 'Online Sale' },
+  { value: 'INFLUENCER_SALE', label: 'Influencer Sale' },
   { value: 'DAMAGE', label: 'Damage' },
   { value: 'REWARD', label: 'Reward' },
   { value: 'INFLUENCER', label: 'Influencer Gifting' },
@@ -148,7 +150,7 @@ function EditForm({ movement, onDone }: { movement: EditableMovement; onDone: ()
   const variants = products.find((p) => p.id === productId)?.variants ?? []
   const isOut = movement.direction === 'OUT'
   const reasonEditable = OUT_REASONS.some((r) => r.value === movement.reason)
-  const isSale = reason === 'MANUAL_SALE' || reason === 'ONLINE_SALE'
+  const isSale = reason === 'MANUAL_SALE' || reason === 'ONLINE_SALE' || reason === 'INFLUENCER_SALE'
 
   function handleSubmit(formData: FormData) {
     setError(null)

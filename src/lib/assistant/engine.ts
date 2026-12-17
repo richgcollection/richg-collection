@@ -31,7 +31,7 @@ const STABLE_INSTRUCTIONS = `You are the business assistant inside the admin das
 
 How the data works:
 - Money is in Kenyan shillings (KES). Dates are Kenya time (EAT, UTC+3).
-- Sales figures come from the stock ledger: every paid website/WhatsApp order writes an ONLINE_SALE movement, and sales made in person or by phone are recorded as MANUAL_SALE. Giveaways (REWARD, INFLUENCER), DAMAGE and ADJUSTMENT also take stock out but are not revenue.
+- Sales figures come from the stock ledger: every paid website/WhatsApp order writes an ONLINE_SALE movement, sales made in person or by phone are recorded as MANUAL_SALE, online sales outside the website (e.g. Instagram DMs) can be recorded by hand as ONLINE_SALE, and sales to influencers as INFLUENCER_SALE; all three count as revenue. Giveaways (REWARD, INFLUENCER), DAMAGE and ADJUSTMENT also take stock out but are not revenue.
 - Profit = revenue minus the unit cost recorded on each sale. Products without a cost price make profit look higher than it is; say so when it matters.
 - Orders are the website/WhatsApp checkout records; the ledger is the complete record of what sold.
 

@@ -247,7 +247,7 @@ function planSheet(sheets: SheetData, resolver: ReturnType<typeof makeResolver>)
     if (!qty || qty <= 0) { problems.push(`Stock Out row ${row._row}: bad quantity "${row['QUANTITY OUT'] ?? ''}", skipped`); continue }
     if (!type) { problems.push(`Stock Out row ${row._row}: unknown type "${row.TYPE ?? ''}", skipped`); continue }
     const price = num(row['PRICE PER UNIT'])
-    const isSale = type.reason === 'MANUAL_SALE' || type.reason === 'ONLINE_SALE'
+    const isSale = type.reason === 'MANUAL_SALE' || type.reason === 'ONLINE_SALE' || type.reason === 'INFLUENCER_SALE'
     let note = [type.note, r.flag].filter(Boolean).join(' ') || null
     if (isSale && !price) {
       problems.push(`Stock Out row ${row._row}: sale with no price (${r.variant.productName} ${r.variant.size}), flagged`)

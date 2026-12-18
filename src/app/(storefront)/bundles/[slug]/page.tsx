@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
 import { BundleBuilder } from '@/components/storefront/bundles/BundleBuilder'
 import { BundleStrip } from '@/components/storefront/bundles/BundleStrip'
+import { BundlePiecesGallery } from '@/components/storefront/bundles/BundlePiecesGallery'
 import { BundleFormula, BundleVisual } from '@/components/storefront/bundles/BundleVisual'
 import { BUNDLES, getBundle } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
@@ -74,6 +75,8 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
           </p>
         </div>
       </div>
+
+      <BundlePiecesGallery bundle={bundle} pieces={pieces} />
 
       <div className="mt-24">
         <div className="mb-8 flex items-center justify-between">

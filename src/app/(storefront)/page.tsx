@@ -30,7 +30,7 @@ export default async function HomePage() {
       {collectionCategories.length > 0 && (
         <div className="py-16">
           <div className="mx-auto mb-8 flex max-w-6xl items-center justify-between px-6">
-            <h2 className="text-xl font-semibold tracking-tight">Shop by Collection</h2>
+            <h2 className="text-xl font-semibold tracking-tight">Shop by Category</h2>
             <Link href="/collections" className="text-sm opacity-70 hover:opacity-100">
               View all
             </Link>

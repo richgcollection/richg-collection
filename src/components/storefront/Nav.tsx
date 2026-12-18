@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/about', label: 'About Us' },
   { href: '/shop', label: 'Shop' },
-  { href: '/collections', label: 'Collections' },
+  { href: '/collections', label: 'Categories' },
   { href: '/bundles', label: 'The Sets' },
   { href: '/contact', label: 'Contact' },
   { href: '/account', label: 'Account' },

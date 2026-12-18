@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import { BundleFormula, BundleVisual } from '@/components/storefront/bundles/BundleVisual'
 import { BUNDLES } from '@/lib/bundles'
 import { formatKes } from '@/lib/money'
-import { getBundleFallbackImages } from '@/lib/queries/bundles'
+import { PieceSlider } from '@/components/storefront/bundles/PieceSlider'
+import { getBundleFallbackImages, getBundlePieceSlides } from '@/lib/queries/bundles'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
 }
 
 export default async function BundlesPage() {
-  const fallbacks = await getBundleFallbackImages()
+  const [fallbacks, slides] = await Promise.all([getBundleFallbackImages(), getBundlePieceSlides()])
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
@@ -46,7 +47,7 @@ export default async function BundlesPage() {
                 />
               </Link>
 
-              <div className="flex flex-col items-start gap-5">
+              <div className="flex min-w-0 flex-col items-start gap-5">
                 <p className="flex items-center gap-3 text-xs tracking-widest uppercase">
                   <span className="text-4xl font-semibold tracking-tighter tabular-nums opacity-15">
                     {String(index + 1).padStart(2, '0')}
@@ -63,6 +64,8 @@ export default async function BundlesPage() {
                 <div className="flex items-center gap-3">
                   <span className="text-sm line-through opacity-50">{formatKes(bundle.compareAtKes)}</span>
                 </div>
+
+                <PieceSlider slides={slides[bundle.slug] ?? []} label="Pieces you can choose" />
 
                 <Link
                   href={`/bundles/${bundle.slug}`}

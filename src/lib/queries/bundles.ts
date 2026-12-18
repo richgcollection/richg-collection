@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { VISIBLE_PRODUCT } from '@/lib/hidden-products'
 import { BUNDLES, colourOf, pieceTypeOf, type Bundle, type PieceType } from '@/lib/bundles'
 import { compareSizes, isSizeOption } from '@/lib/sizes'
 import { usableOptions } from '@/lib/variants'
@@ -106,3 +107,36 @@ export function pieceImages(pieces: PiecesByType, type: PieceType, count: number
     .slice(0, count)
     .map((p) => ({ src: p.imageUrl!, alt: p.name }))
 }
+
+export type PieceSlide = { src: string; alt: string; href: string; label: string }
+
+/**
+ * Product photos of every piece each bundle can be built from, keyed by
+ * bundle slug: all colours of the first slot's type, then the next type, and so on.
+ */
+export async function getBundlePieceSlides(): Promise<Record<string, PieceSlide[]>> {
+  const products = await prisma.product.findMany({
+    where: { AND: [{ status: 'published', images: { some: {} } }, VISIBLE_PRODUCT] },
+    orderBy: { createdAt: 'desc' },
+    select: { name: true, slug: true, images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+  })
+  const byType: PiecesSlidesByType = {}
+  for (const p of products) {
+    const type = pieceTypeOf(p.name)
+    if (!type) continue
+    ;(byType[type] ??= []).push({
+      src: p.images[0].url,
+      alt: p.name,
+      href: `/product/${p.slug}`,
+      label: p.name,
+    })
+  }
+  return Object.fromEntries(
+    BUNDLES.map((bundle) => {
+      const types = [...new Set(bundle.slots.map((s) => s.type))]
+      return [bundle.slug, types.flatMap((t) => byType[t] ?? [])]
+    }),
+  )
+}
+
+type PiecesSlidesByType = Partial<Record<PieceType, PieceSlide[]>>

@@ -57,6 +57,14 @@ function effectiveUnitPriceKes(item: {
   return item.product.salePriceKes ?? item.product.basePriceKes
 }
 
+/** Total units in the visitor's cart (for the cart icon badge). Never creates a cart. */
+export async function getCartItemCount(): Promise<number> {
+  const cartId = await getCurrentCartId()
+  if (!cartId) return 0
+  const { _sum } = await prisma.cartItem.aggregate({ where: { cartId }, _sum: { quantity: true } })
+  return _sum.quantity ?? 0
+}
+
 export async function getCart() {
   const cartId = await getCurrentCartId()
   if (!cartId) return { id: null, items: [], subtotalKes: 0, bundles: [], bundleSavingsKes: 0, email: null }

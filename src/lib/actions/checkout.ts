@@ -1,5 +1,6 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { attributeOrderFromReferral } from '@/lib/affiliates'
@@ -61,6 +62,8 @@ export async function placeOrderAction(
   if (cartId) {
     await prisma.cartItem.deleteMany({ where: { cartId } })
   }
+  // The cart is now empty: refresh the nav's cart count.
+  revalidatePath('/', 'layout')
 
   if (!(await isPaystackConfigured())) {
     redirect(`/checkout/success?order=${order.orderNumber}&payment=pending-setup`)

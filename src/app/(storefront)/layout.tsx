@@ -2,6 +2,7 @@ import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import { MetaPixel } from '@/components/analytics/MetaPixel'
 import { Footer } from '@/components/storefront/Footer'
 import { Nav } from '@/components/storefront/Nav'
+import { getCartItemCount } from '@/lib/cart'
 
 // Footer queries the database for category links, so every page under this
 // layout must render at request time rather than being statically
@@ -10,12 +11,14 @@ import { Nav } from '@/components/storefront/Nav'
 // products.
 export const dynamic = 'force-dynamic'
 
-export default function StorefrontLayout({ children }: { children: React.ReactNode }) {
+export default async function StorefrontLayout({ children }: { children: React.ReactNode }) {
+  const cartCount = await getCartItemCount()
+
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <GoogleAnalytics />
       <MetaPixel />
-      <Nav />
+      <Nav cartCount={cartCount} />
       <main className="flex-1">{children}</main>
       <Footer />
     </div>

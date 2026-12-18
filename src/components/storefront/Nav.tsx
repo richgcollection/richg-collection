@@ -15,13 +15,13 @@ const NAV_LINKS = [
   { href: '/account', label: 'Account' },
 ]
 
-function CartIconLink({ onClick }: { onClick?: () => void }) {
+function CartIconLink({ count, onClick }: { count: number; onClick?: () => void }) {
   return (
     <Link
       href="/cart"
-      aria-label="Cart"
+      aria-label={count > 0 ? `Cart, ${count} ${count === 1 ? 'item' : 'items'}` : 'Cart'}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center hover:opacity-70"
+      className="relative flex h-8 w-8 items-center justify-center hover:opacity-70"
     >
       <svg
         viewBox="0 0 24 24"
@@ -36,11 +36,19 @@ function CartIconLink({ onClick }: { onClick?: () => void }) {
         <path d="M6 7h12l-1 13H7L6 7z" />
         <path d="M9 7V6a3 3 0 0 1 6 0v1" />
       </svg>
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-foreground px-1 text-[10px] leading-none font-semibold text-background tabular-nums"
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
     </Link>
   )
 }
 
-export function Nav() {
+export function Nav({ cartCount }: { cartCount: number }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -57,7 +65,7 @@ export function Nav() {
             </Link>
           ))}
           <ThemeToggle />
-          <CartIconLink />
+          <CartIconLink count={cartCount} />
         </nav>
 
         <div className="flex items-center gap-3 md:hidden">
@@ -77,7 +85,7 @@ export function Nav() {
               )}
             </svg>
           </button>
-          <CartIconLink onClick={() => setMenuOpen(false)} />
+          <CartIconLink count={cartCount} onClick={() => setMenuOpen(false)} />
         </div>
       </div>
 

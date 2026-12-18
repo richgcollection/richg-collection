@@ -35,7 +35,7 @@ export async function addToCartAction(input: {
   const cartId = await getOrCreateCartId()
   await addLine(cartId, productId, variantId, quantity)
 
-  revalidatePath('/cart')
+  revalidatePath('/', 'layout') // also refreshes the cart count in the nav
   return { success: true }
 }
 
@@ -124,7 +124,7 @@ export async function addBundleToCartAction(input: {
     await addLine(cartId, pick!.productId, pick!.variantId, 1)
   }
 
-  revalidatePath('/cart')
+  revalidatePath('/', 'layout') // also refreshes the cart count in the nav
   return { success: true }
 }
 
@@ -138,7 +138,7 @@ export async function updateCartItemAction(itemId: string, quantity: number): Pr
     await prisma.cartItem.updateMany({ where: { id: itemId, cartId }, data: { quantity } })
   }
 
-  revalidatePath('/cart')
+  revalidatePath('/', 'layout') // also refreshes the cart count in the nav
   return { success: true }
 }
 
@@ -147,7 +147,7 @@ export async function removeCartItemAction(itemId: string): Promise<ActionResult
   if (!cartId) return { success: false, error: 'Cart not found.' }
 
   await prisma.cartItem.deleteMany({ where: { id: itemId, cartId } })
-  revalidatePath('/cart')
+  revalidatePath('/', 'layout') // also refreshes the cart count in the nav
   return { success: true }
 }
 

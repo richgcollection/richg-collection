@@ -2,6 +2,7 @@ import { GoogleAnalytics } from '@/components/analytics/GoogleAnalytics'
 import { MetaPixel } from '@/components/analytics/MetaPixel'
 import { Footer } from '@/components/storefront/Footer'
 import { Nav } from '@/components/storefront/Nav'
+import { WhatsAppFloat } from '@/components/storefront/WhatsAppFloat'
 import { getCartItemCount } from '@/lib/cart'
 
 // Footer queries the database for category links, so every page under this
@@ -21,6 +22,7 @@ export default async function StorefrontLayout({ children }: { children: React.R
       <Nav cartCount={cartCount} />
       <main className="flex-1">{children}</main>
       <Footer />
+      <WhatsAppFloat />
     </div>
   )
 }

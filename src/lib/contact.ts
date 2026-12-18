@@ -4,6 +4,11 @@ export const PHONE_URL = 'tel:+254757222200'
 export const WHATSAPP_DISPLAY = PHONE_DISPLAY
 export const WHATSAPP_URL = 'https://wa.me/254757222200'
 
+/** A WhatsApp chat link with the message box already filled in. */
+export function whatsappLink(message: string): string {
+  return `${WHATSAPP_URL}?text=${encodeURIComponent(message)}`
+}
+
 export const SOCIAL_LINKS = [
   { name: 'Instagram', handle: '@richg_collection', href: 'https://www.instagram.com/richg_collection/' },
   { name: 'Facebook', handle: 'Rich G Collection', href: 'https://web.facebook.com/profile.php?id=61553559158532' },

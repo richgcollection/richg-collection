@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation'
 import { TrackEvent } from '@/components/analytics/TrackEvent'
+import { ModelFitNote } from '@/components/storefront/ModelFitNote'
 import { ProductGallery } from '@/components/storefront/ProductGallery'
 import { VariantSelector } from '@/components/storefront/VariantSelector'
+import { getModelFit } from '@/lib/model-fit'
 import { getProductBySlug } from '@/lib/queries/products'
 import { usableOptions } from '@/lib/variants'
 
@@ -44,6 +46,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             basePriceKes={displayPriceKes}
             compareAtPriceKes={product.salePriceKes ? product.basePriceKes : null}
           />
+
+          <ModelFitNote fit={getModelFit(product.slug)} productName={product.name} />
 
           {product.description && (
             <p className="border-t border-black/10 pt-6 text-sm opacity-80 dark:border-white/10">

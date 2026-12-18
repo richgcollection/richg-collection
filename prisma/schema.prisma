@@ -99,7 +99,10 @@ model Address {
 
 model ShippingRate {
   id        String   @id @default(cuid())
+  /// Zone or town name shown at checkout (e.g. "Zone 2"). "DEFAULT" is the rate for unlisted places.
   town      String   @unique
+  /// Comma-separated areas the zone covers, shown under its name at checkout and searched by the WhatsApp bot.
+  areas     String?
   rateKes   Int
   updatedAt DateTime @updatedAt
 }

@@ -167,8 +167,7 @@ async function seedCatalog() {
 
 async function main() {
   await seedAdmin()
-  // Shipping rates are seeded separately — see `npm run seed:towns`, which
-  // covers all major towns rather than a handful of hardcoded ones.
+  // Delivery zones are seeded separately: see `npm run seed:zones`.
   await seedCatalog()
 }
 

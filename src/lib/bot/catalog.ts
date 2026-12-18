@@ -1,6 +1,7 @@
 import 'server-only'
 import type { Prisma, PrismaClient } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { splitAreas } from '@/lib/shipping'
 import { sortVariantsBySize } from '@/lib/sizes'
 import { VISIBLE_PRODUCT } from '@/lib/hidden-products'
 
@@ -201,26 +202,52 @@ export async function getBotProduct(id: string): Promise<BotProduct | null> {
   return product ? toBotProduct(product, reserved) : null
 }
 
-/** Delivery towns matching what the customer typed, best matches first. */
-export async function matchTowns(input: string, limit = 8): Promise<{ town: string; rateKes: number }[]> {
+export type ZoneMatch = {
+  town: string
+  rateKes: number
+  /** The area that matched when it wasn't the zone name itself, e.g. "Westlands" for Zone 2. */
+  area?: string
+  /** True when the zone name or one of its areas is exactly what was typed. */
+  exact: boolean
+}
+
+/**
+ * Delivery zones matching what the customer typed, best matches first. A
+ * zone matches on its name or on any of the areas it covers, so "Westlands"
+ * finds "Zone 2".
+ */
+export async function matchTowns(input: string, limit = 8): Promise<ZoneMatch[]> {
   const needle = input.trim().toLowerCase()
   if (!needle) return []
   const rates = await prisma.shippingRate.findMany({
     where: { town: { not: 'DEFAULT' } },
-    select: { town: true, rateKes: true },
+    select: { town: true, areas: true, rateKes: true },
   })
-  const score = (town: string) => {
-    const t = town.toLowerCase()
+  const score = (name: string) => {
+    const t = name.toLowerCase()
     if (t === needle) return 0
     if (t.startsWith(needle)) return 1
     if (t.split(/[\s/-]+/).some((word) => word.startsWith(needle))) return 2
-    if (t.includes(needle) || needle.includes(t)) return 3
+    if (needle.length >= 3 && (t.includes(needle) || needle.includes(t))) return 3
     return 99
   }
   return rates
-    .map((r) => ({ ...r, s: score(r.town) }))
+    .map((r) => {
+      let best = { s: score(r.town), area: undefined as string | undefined }
+      for (const area of splitAreas(r.areas)) {
+        const s = score(area)
+        if (s < best.s) best = { s, area }
+      }
+      return { town: r.town, rateKes: r.rateKes, area: best.area, s: best.s }
+    })
     .filter((r) => r.s < 99)
-    .sort((a, b) => a.s - b.s || a.town.localeCompare(b.town))
+    .sort((a, b) => a.s - b.s || a.rateKes - b.rateKes || a.town.localeCompare(b.town))
     .slice(0, limit)
-    .map(({ town, rateKes }) => ({ town, rateKes }))
+    .map(({ town, rateKes, area, s }) => ({ town, rateKes, area, exact: s === 0 }))
+}
+
+/** The one zone whose name or an area is exactly `name`, if there is exactly one. */
+export async function resolveZone(name: string): Promise<ZoneMatch | null> {
+  const exact = (await matchTowns(name)).filter((m) => m.exact)
+  return exact.length === 1 ? exact[0] : null
 }

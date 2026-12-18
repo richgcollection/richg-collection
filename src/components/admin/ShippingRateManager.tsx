@@ -4,12 +4,13 @@ import { useActionState, useState, useTransition } from 'react'
 import {
   bulkUpdateShippingRatesAction,
   deleteShippingRateAction,
+  updateShippingAreasAction,
   updateShippingRateAmountAction,
   upsertShippingRateAction,
 } from '@/lib/actions/admin-shipping-rates'
 import { formatKes } from '@/lib/money'
 
-type ShippingRate = { town: string; rateKes: number }
+type ShippingRate = { town: string; areas: string | null; rateKes: number }
 
 export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
   const [state, formAction, isPending] = useActionState(upsertShippingRateAction, undefined)
@@ -33,7 +34,10 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
     setRows(rates)
   }
 
-  const filtered = rows.filter((r) => r.town.toLowerCase().includes(search.trim().toLowerCase()))
+  const needle = search.trim().toLowerCase()
+  const filtered = rows.filter(
+    (r) => r.town.toLowerCase().includes(needle) || (r.areas ?? '').toLowerCase().includes(needle),
+  )
   const allFilteredSelected = filtered.length > 0 && filtered.every((r) => selected.has(r.town))
   const someFilteredSelected = filtered.some((r) => selected.has(r.town))
 
@@ -76,7 +80,7 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
       const result = await bulkUpdateShippingRatesAction(towns, rateKes)
       if (result.success) {
         setRows((prev) => prev.map((r) => (selected.has(r.town) ? { ...r, rateKes } : r)))
-        setBulkMessage(`Updated ${result.updated ?? towns.length} towns to ${formatKes(rateKes)}.`)
+        setBulkMessage(`Updated ${result.updated ?? towns.length} zones to ${formatKes(rateKes)}.`)
         setSelected(new Set())
         setBulkRate('')
       } else {
@@ -103,6 +107,17 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
     setRows((prev) => prev.map((r) => (r.town === town ? { ...r, rateKes } : r)))
   }
 
+  function handleAreasChange(town: string, areas: string) {
+    setRows((prev) => prev.map((r) => (r.town === town ? { ...r, areas } : r)))
+  }
+
+  function saveAreas(town: string, areas: string) {
+    startTransition(async () => {
+      const result = await updateShippingAreasAction(town, areas)
+      if (!result.success) setRowError(result.error)
+    })
+  }
+
   function saveRate(town: string, rateKes: number) {
     startTransition(async () => {
       const result = await updateShippingRateAmountAction(town, rateKes)
@@ -112,16 +127,16 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <form action={formAction} className="flex items-end gap-3">
+      <form action={formAction} className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="town" className="mb-1 block text-xs font-medium tracking-wide uppercase opacity-70">
-            Town
+            Zone
           </label>
           <input
             id="town"
             name="town"
             required
-            placeholder="e.g. Nairobi or DEFAULT"
+            placeholder="e.g. Zone 6 or DEFAULT"
             className="rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/10"
           />
         </div>
@@ -138,6 +153,17 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
             className="w-32 rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/10"
           />
         </div>
+        <div className="min-w-64 flex-1">
+          <label htmlFor="areas" className="mb-1 block text-xs font-medium tracking-wide uppercase opacity-70">
+            Areas covered (optional)
+          </label>
+          <input
+            id="areas"
+            name="areas"
+            placeholder="e.g. Westlands, Parklands, Kilimani"
+            className="w-full rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/10"
+          />
+        </div>
         <button
           type="submit"
           disabled={isPending}
@@ -149,9 +175,10 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
       {state?.success === false && <p className="text-sm text-red-600 dark:text-red-400">{state.error}</p>}
       {rowError && <p className="text-sm text-red-600 dark:text-red-400">{rowError}</p>}
       <p className="-mt-4 text-xs opacity-60">
-        &quot;DEFAULT&quot; is the fallback rate used for any town not listed below. Click a rate to edit it
-        directly, it saves when you click away. To change many at once, tick the towns (or the box at the top of
-        the list to tick every town shown) and set one rate for all of them.
+        Customers pick a zone at checkout and see its areas under the name, cheapest zone first. &quot;DEFAULT&quot;
+        is the rate for &quot;Other&quot; (a place outside every zone). Separate areas with commas; the WhatsApp bot
+        finds a zone when a customer types any of its areas. Click a rate or areas box to edit it, it saves when
+        you click away. To change many rates at once, tick the zones and set one rate for all of them.
       </p>
 
       <div className="flex flex-col gap-3">
@@ -160,12 +187,12 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${rows.length} towns…`}
+            placeholder={`Search ${rows.length} zones or areas…`}
             className="w-full max-w-xs rounded-md border border-black/10 bg-transparent px-3 py-2 text-sm dark:border-white/10"
           />
           {selected.size < rows.length && rows.length > 0 && (
             <button type="button" onClick={selectAllTowns} className="text-sm underline-offset-4 hover:underline">
-              Select all {rows.length} towns
+              Select all {rows.length} zones
             </button>
           )}
         </div>
@@ -173,7 +200,7 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
         {selected.size > 0 && (
           <div className="flex flex-wrap items-center gap-3 rounded-lg border border-black/10 bg-surface px-4 py-3 text-sm dark:border-white/10">
             <span className="font-medium">
-              {selected.size} {selected.size === 1 ? 'town' : 'towns'} selected
+              {selected.size} {selected.size === 1 ? 'zone' : 'zones'} selected
             </span>
             <label className="flex items-center gap-2">
               <span className="opacity-70">Set rate to</span>
@@ -221,7 +248,7 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
               <th className="w-8 py-2">
                 <input
                   type="checkbox"
-                  aria-label={search ? 'Select all matching towns' : 'Select all towns'}
+                  aria-label={search ? 'Select all matching zones' : 'Select all zones'}
                   checked={allFilteredSelected}
                   ref={(el) => {
                     if (el) el.indeterminate = someFilteredSelected && !allFilteredSelected
@@ -229,7 +256,8 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
                   onChange={toggleAllFiltered}
                 />
               </th>
-              <th className="py-2">Town</th>
+              <th className="py-2">Zone</th>
+              <th className="py-2">Areas covered</th>
               <th className="py-2">Rate</th>
               <th className="py-2" />
             </tr>
@@ -237,7 +265,7 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
           <tbody>
             {filtered.map((rate) => (
               <tr key={rate.town} className="border-b border-black/5 dark:border-white/5">
-                <td className="py-2">
+                <td className="py-2 align-top">
                   <input
                     type="checkbox"
                     aria-label={`Select ${rate.town}`}
@@ -245,12 +273,27 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
                     onChange={() => toggleTown(rate.town)}
                   />
                 </td>
-                <td className="py-2">
-                  <label className="cursor-pointer" onClick={() => toggleTown(rate.town)}>
+                <td className="py-2 pr-3 align-top">
+                  <label className="cursor-pointer whitespace-nowrap" onClick={() => toggleTown(rate.town)}>
                     {rate.town}
                   </label>
                 </td>
-                <td className="py-2">
+                <td className="py-2 pr-3 align-top">
+                  {rate.town === 'DEFAULT' ? (
+                    <span className="text-xs opacity-60">Anywhere not covered by a zone (&quot;Other&quot;)</span>
+                  ) : (
+                    <textarea
+                      aria-label={`Areas covered by ${rate.town}`}
+                      value={rate.areas ?? ''}
+                      rows={2}
+                      placeholder="Add areas, separated by commas"
+                      onChange={(e) => handleAreasChange(rate.town, e.target.value)}
+                      onBlur={(e) => saveAreas(rate.town, e.target.value)}
+                      className="w-full min-w-56 rounded-md border border-black/10 bg-transparent px-2 py-1 text-xs dark:border-white/10"
+                    />
+                  )}
+                </td>
+                <td className="py-2 align-top">
                   <input
                     type="number"
                     min={0}
@@ -261,7 +304,7 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
                   />
                   <span className="ml-2 opacity-50">{formatKes(rate.rateKes)}</span>
                 </td>
-                <td className="py-2 text-right">
+                <td className="py-2 text-right align-top">
                   {rate.town !== 'DEFAULT' && (
                     <button
                       type="button"
@@ -277,8 +320,8 @@ export function ShippingRateManager({ rates }: { rates: ShippingRate[] }) {
             ))}
             {filtered.length === 0 && (
               <tr>
-                <td colSpan={4} className="py-6 text-center opacity-60">
-                  No towns match &quot;{search}&quot;.
+                <td colSpan={5} className="py-6 text-center opacity-60">
+                  No zones match &quot;{search}&quot;.
                 </td>
               </tr>
             )}

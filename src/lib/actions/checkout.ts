@@ -7,15 +7,15 @@ import { getCart, getCurrentCartId } from '@/lib/cart'
 import { createPendingOrder } from '@/lib/orders'
 import { initializeTransaction, isPaystackConfigured } from '@/lib/paystack'
 import { prisma } from '@/lib/prisma'
-import { getShippingRateForTown } from '@/lib/shipping'
+import { getDefaultShippingRate, getShippingRateForTown } from '@/lib/shipping'
 import { siteUrl } from '@/lib/site-url'
 
 const shippingAddressSchema = z.object({
   fullName: z.string().trim().min(2, 'Enter your full name.'),
   phone: z.string().trim().min(7, 'Enter a valid phone number.'),
   email: z.email('Enter a valid email address.'),
-  line2: z.string().trim().optional(),
-  town: z.string().trim().min(2, 'Select your delivery town.'),
+  line2: z.string().trim().min(3, 'Enter your exact location: estate, street or a landmark.'),
+  town: z.string().trim().min(2, 'Select your delivery zone.'),
   otherTown: z.string().trim().optional(),
 })
 
@@ -29,7 +29,7 @@ export async function placeOrderAction(
     fullName: formData.get('fullName'),
     phone: formData.get('phone'),
     email: formData.get('email'),
-    line2: formData.get('line2') || undefined,
+    line2: formData.get('line2') ?? '',
     town: formData.get('town'),
     otherTown: formData.get('otherTown') || undefined,
   })
@@ -39,12 +39,13 @@ export async function placeOrderAction(
   }
 
   const { otherTown, ...contact } = parsed.data
-  // "Other" towns have no rate row, so getShippingRateForTown falls back to the DEFAULT rate.
-  const town = contact.town === 'Other' ? otherTown : contact.town
+  // "Other" (a place outside every zone) is charged the DEFAULT rate.
+  const isOther = contact.town === 'Other'
+  const town = isOther ? otherTown : contact.town
   if (!town || town.length < 2) {
-    return { error: 'Enter your delivery town.' }
+    return { error: 'Enter your town or area.' }
   }
-  // The delivery town is the address; line1 is a required column, so it carries the town too.
+  // The delivery zone (or typed town) is the address; line1 is a required column, so it carries it too.
   const shippingAddress = { ...contact, town, line1: town, line2: contact.line2 || undefined }
 
   const cart = await getCart()
@@ -52,7 +53,7 @@ export async function placeOrderAction(
     return { error: 'Your cart is empty.' }
   }
 
-  const shippingKes = await getShippingRateForTown(town)
+  const shippingKes = isOther ? await getDefaultShippingRate() : await getShippingRateForTown(town)
   const order = await createPendingOrder(cart, shippingAddress, shippingKes)
   await attributeOrderFromReferral(order.id)
 

@@ -14,7 +14,7 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "import:woocommerce": "tsx scripts/import-woocommerce.ts",
-    "seed:towns": "tsx scripts/seed-shipping-towns.ts"
+    "seed:zones": "tsx scripts/seed-delivery-zones.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.6.0",

@@ -7,7 +7,8 @@ import { prisma } from '@/lib/prisma'
 import type { ActionResult } from '@/lib/actions/cart'
 
 const shippingRateSchema = z.object({
-  town: z.string().min(2, 'Town is required.'),
+  town: z.string().trim().min(2, 'Zone name is required.'),
+  areas: z.string().trim().max(2000, 'Areas list is too long.').optional(),
   rateKes: z.coerce.number().int().min(0, 'Rate must be zero or more.'),
 })
 
@@ -19,16 +20,20 @@ export async function upsertShippingRateAction(
 
   const parsed = shippingRateSchema.safeParse({
     town: formData.get('town'),
+    areas: formData.get('areas') ?? undefined,
     rateKes: formData.get('rateKes'),
   })
   if (!parsed.success) {
     return { success: false, error: parsed.error.issues[0].message }
   }
 
+  const { town, rateKes } = parsed.data
+  // A blank areas box leaves an existing zone's areas as they are.
+  const areas = parsed.data.areas || undefined
   await prisma.shippingRate.upsert({
-    where: { town: parsed.data.town },
-    update: { rateKes: parsed.data.rateKes },
-    create: parsed.data,
+    where: { town },
+    update: { rateKes, ...(areas ? { areas } : {}) },
+    create: { town, rateKes, areas: areas ?? null },
   })
 
   revalidatePath('/admin/shipping-rates')
@@ -44,6 +49,20 @@ export async function updateShippingRateAmountAction(town: string, rateKes: numb
   }
 
   await prisma.shippingRate.update({ where: { town }, data: { rateKes } })
+  revalidatePath('/admin/shipping-rates')
+  return { success: true }
+}
+
+/** Saves the areas a zone covers (shown at checkout, searched by the WhatsApp bot). */
+export async function updateShippingAreasAction(town: string, areas: string): Promise<ActionResult> {
+  await requireAdmin()
+
+  const value = areas.trim()
+  if (value.length > 2000) {
+    return { success: false, error: 'Areas list is too long.' }
+  }
+
+  await prisma.shippingRate.update({ where: { town }, data: { areas: value || null } })
   revalidatePath('/admin/shipping-rates')
   return { success: true }
 }

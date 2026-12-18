@@ -6,7 +6,7 @@ import { formatKes } from '@/lib/money'
 import { markOrderPaid } from '@/lib/orders'
 import { isPaystackConfigured, verifyTransaction } from '@/lib/paystack'
 import { prisma } from '@/lib/prisma'
-import { getBotProduct, listCategories, listProducts, matchTowns, reservationMinutes } from './catalog'
+import { getBotProduct, listCategories, listProducts, matchTowns, reservationMinutes, resolveZone } from './catalog'
 import { type BotCartLine, createBotOrder, priceLines } from './checkout'
 import { type WaMessage, buttons, image, linkButton, list, text } from './whatsapp'
 
@@ -414,6 +414,11 @@ async function startCheckout(state: BotState, ctx: Ctx): Promise<WaMessage[]> {
 
   if (state.saved) {
     const s = state.saved
+    // Towns saved before delivery zones existed (e.g. "Westlands") move to the zone that covers them.
+    if (!(await prisma.shippingRate.findUnique({ where: { town: s.town } }))) {
+      const zone = await resolveZone(s.town)
+      if (zone) s.town = zone.town
+    }
     return [
       buttons(
         `Deliver to the same details as last time?\n\n${s.fullName}\n${s.town}${s.line2 ? `, ${s.line2}` : ''}\n${s.email.endsWith('@richgcollection.com') ? '' : s.email}`.trim(),
@@ -438,14 +443,14 @@ function askName(state: BotState, ctx: Ctx): WaMessage[] {
 
 function askTown(state: BotState): WaMessage[] {
   state.step = 'town'
-  return [text('Which town or area should we deliver to? Type it, e.g. *Westlands* or *Nakuru*.')]
+  return [text('Which area should we deliver to? Type your estate or town, e.g. *Westlands*, *Rongai* or *Nakuru*, and I’ll find its delivery zone.')]
 }
 
 async function chooseTown(state: BotState, typed: string): Promise<WaMessage[]> {
   const matches = await matchTowns(typed)
-  const exact = matches.find((m) => m.town.toLowerCase() === typed.toLowerCase())
-  if (exact) {
-    state.checkout = { ...state.checkout, town: exact.town }
+  const exact = matches.filter((m) => m.exact)
+  if (exact.length === 1) {
+    state.checkout = { ...state.checkout, town: exact[0].town }
     return askAddress(state)
   }
   state.checkout = { ...state.checkout, townCandidate: typed.slice(0, 60) }
@@ -458,7 +463,14 @@ async function chooseTown(state: BotState, typed: string): Promise<WaMessage[]> 
   }
   return [
     list('Pick your delivery area:', 'Choose area', [
-      { title: 'Delivery areas', rows: matches.map((m) => ({ id: `town:${m.town}`, title: m.town, description: `Delivery ${kes(m.rateKes)}` })) },
+      {
+        title: 'Delivery zones',
+        rows: matches.map((m) => ({
+          id: `town:${m.town}`,
+          title: m.town,
+          description: m.area ? `Covers ${m.area} · ${kes(m.rateKes)}` : `Delivery ${kes(m.rateKes)}`,
+        })),
+      },
       { rows: [{ id: 'town_custom', title: 'Other (as typed)', description: 'Standard delivery fee' }] },
     ]),
   ]
@@ -466,7 +478,7 @@ async function chooseTown(state: BotState, typed: string): Promise<WaMessage[]> 
 
 function askAddress(state: BotState): WaMessage[] {
   state.step = 'address'
-  return [text(`Delivering to *${state.checkout?.town}*. Please type the street, building or a landmark so the rider can find you.`)]
+  return [text(`Delivering to *${state.checkout?.town}*. Please type your estate, street, building or a landmark so the rider can find you.`)]
 }
 
 function askEmail(state: BotState): WaMessage[] {

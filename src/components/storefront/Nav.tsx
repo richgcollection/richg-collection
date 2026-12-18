@@ -55,7 +55,7 @@ export function Nav({ cartCount }: { cartCount: number }) {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <header className="border-b border-black/10 dark:border-white/10">
+    <header className="sticky top-0 z-40 border-b border-black/10 bg-background dark:border-white/10">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <Link href="/" aria-label="Rich G Collection home" onClick={() => setMenuOpen(false)}>
           <LogoMark className="h-10" />

@@ -45,7 +45,7 @@ export default async function BundlePage({ params }: { params: Promise<{ slug: s
       </nav>
 
       <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-14">
-        <div className="md:sticky md:top-8 md:self-start">
+        <div className="md:sticky md:top-28 md:self-start">
           <BundleVisual
             images={bundle.images}
             fallback={fallbacks[bundle.slug]}

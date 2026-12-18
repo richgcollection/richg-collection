@@ -33,8 +33,11 @@ function CartIconLink({ count, onClick }: { count: number; onClick?: () => void 
         className="h-5 w-5"
         aria-hidden="true"
       >
-        <path d="M6 7h12l-1 13H7L6 7z" />
-        <path d="M9 7V6a3 3 0 0 1 6 0v1" />
+        {/* Shopping cart: handle and frame, open basket, wheels. */}
+        <path d="M2 4h3l2.6 12H19" />
+        <path d="M5.65 7H21.5l-2 6.5H7.06" />
+        <circle cx="9" cy="19.5" r="1.3" />
+        <circle cx="17.5" cy="19.5" r="1.3" />
       </svg>
       {count > 0 && (
         <span
